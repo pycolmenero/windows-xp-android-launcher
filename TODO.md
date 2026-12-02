@@ -6,7 +6,8 @@
 [x] move icons and folders freely along the whole screen grid
     (free cell placement within the current page; cross-page drag is still TODO)
 [x] re-brand "settings" app to "Control Panel" text and icon
-    (custom XP-style Diamond/Control Panel icon + label in Luna)
+    (owner later asked to call it "Settings" again; the Places button remains Control Panel)
+    (taskbar date restored, drag state re-keyed/reset so repeated moves work)
 [x] re-brand brave to internet explorar
     (shows as "Internet Explorer" with the provided XP IE icon)
 [x] update current icons

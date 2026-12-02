@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -1077,50 +1078,52 @@ private fun DesktopPage(
                 val cell = (slot - pageStart).coerceIn(0, rows * columns - 1)
                 val topLeft = cellOffset(cell)
                 val lifted = dragSlot == slot
-                DesktopCell(
-                    resolved = resolved,
-                    iconPx = iconPx,
-                    showLabels = showLabels,
-                    onTap = { openResolved(resolved) },
-                    onLift = {
-                        dragSlot = slot
-                        dragOrigin = topLeft
-                        dragDelta = Offset.Zero
-                        hoverCell = cell
-                    },
-                    onDrag = { delta ->
-                        dragDelta += delta
-                        val center = dragOrigin + dragDelta + Offset(cellWPx / 2f, cellHPx * 0.42f)
-                        hoverCell = cellAt(center)
-                    },
-                    onRelease = { committed ->
-                        val hover = hoverCell
-                        val toSlot = hover?.let { pageStart + it }
-                        if (
-                            committed &&
-                            toSlot != null &&
-                            toSlot != slot
-                        ) {
-                            onDrop(slot, toSlot)
-                        } else {
-                            onContext(
-                                menuTarget(resolved),
-                                pageOrigin + topLeft + Offset(cellWPx * 0.38f, cellHPx * 0.22f),
-                            )
-                        }
-                        dragSlot = null
-                        hoverCell = null
-                    },
-                    onCancel = {
-                        dragSlot = null
-                        hoverCell = null
-                    },
-                    modifier = Modifier
-                        .offset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
-                        .size(cellW, cellH)
-                        .zIndex(if (lifted) 1f else 0f)
-                        .alpha(if (lifted) 0.25f else 1f),
-                )
+                key(resolved.item.key) {
+                    DesktopCell(
+                        resolved = resolved,
+                        iconPx = iconPx,
+                        showLabels = showLabels,
+                        onTap = { openResolved(resolved) },
+                        onLift = {
+                            dragSlot = slot
+                            dragOrigin = topLeft
+                            dragDelta = Offset.Zero
+                            hoverCell = cell
+                        },
+                        onDrag = { delta ->
+                            dragDelta += delta
+                            val center = dragOrigin + dragDelta + Offset(cellWPx / 2f, cellHPx * 0.42f)
+                            hoverCell = cellAt(center)
+                        },
+                        onRelease = { committed ->
+                            val hover = hoverCell
+                            val toSlot = hover?.let { pageStart + it }
+                            if (
+                                committed &&
+                                toSlot != null &&
+                                toSlot != slot
+                            ) {
+                                onDrop(slot, toSlot)
+                            } else {
+                                onContext(
+                                    menuTarget(resolved),
+                                    pageOrigin + topLeft + Offset(cellWPx * 0.38f, cellHPx * 0.22f),
+                                )
+                            }
+                            dragSlot = null
+                            hoverCell = null
+                        },
+                        onCancel = {
+                            dragSlot = null
+                            hoverCell = null
+                        },
+                        modifier = Modifier
+                            .offset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
+                            .size(cellW, cellH)
+                            .zIndex(if (lifted) 1f else 0f)
+                            .alpha(if (lifted) 0.25f else 1f),
+                    )
+                }
             }
 
             val ghostSlot = dragSlot
@@ -1167,13 +1170,14 @@ private fun DesktopCell(
 ) {
     val iconDp = with(LocalDensity.current) { iconPx.toDp() }
     var down by remember { mutableStateOf(false) }
+    var pressId by remember { mutableStateOf(0) }
     var lifted by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val longPressMillis = androidx.compose.ui.platform.LocalViewConfiguration.current
         .longPressTimeoutMillis
 
-    LaunchedEffect(down) {
-        if (down) {
+    LaunchedEffect(pressId) {
+        if (pressId > 0) {
             delay(longPressMillis)
             if (down) {
                 lifted = true
@@ -1194,6 +1198,7 @@ private fun DesktopCell(
                 val downChange = awaitFirstDown(requireUnconsumed = false)
                 lifted = false
                 down = true
+                pressId++
                 var total = Offset.Zero
                 var handled = false
                 try {

@@ -169,9 +169,9 @@ XP/
 - `AppEntry(label, packageName, className, icon, isSystem)` + `key`, `component`.
 - `AppRepository.load()` uses `LauncherApps.getActivityList(null, user)`, filters self,
   dedupes, sorts by label, renders badged icons at 128 px (fallback: blue tile).
-- **Settings → Control Panel:** every `com.android.settings` launcher entry is labelled
-  "Control Panel" and uses the user-supplied XP computer icon. Search for "settings" still
-  finds it via its package name.
+- **Settings:** the Android Settings app is labelled **"Settings"** again (owner request);
+  its launcher icon remains the supplied XP computer icon. The Start panel's **Control
+  Panel** Places button is the only "Control Panel" entry.
 - **Brave → Internet Explorer:** every `com.brave.browser` entry is labelled
   "Internet Explorer" and uses the user-supplied XP IE icon. Display-only rebrand.
 - **WhatsApp → Windows Messenger:** every `com.whatsapp` entry is labelled
@@ -300,8 +300,8 @@ XP/
 - Full supplied XP **start button image** (484×162), scaled to taskbar height, with pressed
   offset/alpha.
 - No Desktop task button (matches the reference); the taskbar is Start + spacer + tray.
-- Tray: time-only blue clock block that opens the default calendar when tapped. Battery/date
-  were removed to match the reference; the Android status bar still shows them.
+- Tray: blue clock block with **time + date**; tapping opens the default calendar. Battery
+  was removed to match the reference; the Android status bar still shows it.
 - `TASKBAR_HEIGHT = 43 dp` includes the 1 dp top highlight and 2 dp bottom edge.
 
 ### `MainActivity.kt`
@@ -434,15 +434,18 @@ Update" joke entry — tone/personality inspiration for Luna.
   `adjustResize` without retesting the grid and overlays.
 - Desktop slots are global grid indices. Changing icon size changes rows/capacity and can
   re-flow items across pages; empty cells are intentional.
+- Drag cells are keyed by item key and long-press timers key on a press counter, so moving an
+  icon repeatedly should not leave a stuck `down`/`lifted` state. If a drag ever sticks,
+  reopen the launcher before debugging further.
 - The Recycle Bin, My Documents and Internet Connection are special items and cannot be
   removed. Bin/Documents open Files; Network opens Wi-Fi/data settings. Do not claim real
   trash/delete behavior yet.
 - The rebrands are **display-only**: Internet Explorer is still Brave, Windows Messenger is
-  still WhatsApp, Mail is still Proton Mail, Control Panel is still Settings. App info,
-  uninstall, notifications and system labels keep the real app names.
-- The taskbar tray is intentionally **time-only** to match the reference; battery/date live
-  in the Android status bar. The Desktop task button was removed; overlays close via their
-  own scrim/X/Back, and Start toggles the menu.
+  still WhatsApp, Mail is still Proton Mail. Settings is labelled Settings again (not
+  Control Panel). App info, uninstall, notifications and system labels keep the real names.
+- The taskbar tray shows **time + date**; battery lives in the Android status bar. The
+  Desktop task button was removed; overlays close via their own scrim/X/Back, and Start
+  toggles the menu.
 - Start menu Search is hidden by default (as in the reference); use the Places **Search**
   button to reveal it. All Programs is the bottom-left switch.
 - The full 157 MB high-resolution icon pack is a local reference and is ignored by git;

@@ -72,7 +72,7 @@ class AppRepository(private val context: Context) {
 
                 AppEntry(
                     label = when {
-                        isSettings -> "Control Panel"
+                        isSettings -> "Settings"
                         isBrave -> "Internet Explorer"
                         isWhatsApp -> "Windows Messenger"
                         isMail -> "Mail"

@@ -308,7 +308,7 @@ private fun Clock(use24Hour: Boolean, onClick: () -> Unit) {
         }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .clip(RoundedCornerShape(2.dp))
             .clickable(
@@ -316,19 +316,28 @@ private fun Clock(use24Hour: Boolean, onClick: () -> Unit) {
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 4.dp, vertical = 1.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 3.dp, vertical = 1.dp),
+        horizontalAlignment = Alignment.End,
     ) {
         Text(
-            text = time,
+            text = time.first,
             color = Color.White,
-            fontSize = 15.sp,
+            fontSize = 13.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Medium,
+        )
+        Text(
+            text = time.second,
+            color = Color(0xFFD7E6FF),
+            fontSize = 9.sp,
+            lineHeight = 10.sp,
         )
     }
 }
 
-private fun clockNow(use24Hour: Boolean): String {
+private fun clockNow(use24Hour: Boolean): Pair<String, String> {
     val now = LocalDateTime.now()
-    return now.format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm"))
+    val time = now.format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm"))
+    val date = now.format(DateTimeFormatter.ofPattern("dd/MM/yy"))
+    return time to date
 }
