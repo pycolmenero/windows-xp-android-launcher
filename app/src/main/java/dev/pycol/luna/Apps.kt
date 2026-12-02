@@ -50,6 +50,7 @@ class AppRepository(private val context: Context) {
                 val isSettings = pkg == "com.android.settings"
                 val isBrave = pkg == "com.brave.browser"
                 val isWhatsApp = pkg == "com.whatsapp"
+                val isMail = pkg == "ch.protonmail.android"
                 val isCamera = rawLabel.equals("Camera", ignoreCase = true)
                 val isContacts = rawLabel.equals("Contacts", ignoreCase = true)
 
@@ -57,6 +58,7 @@ class AppRepository(private val context: Context) {
                     isSettings -> R.drawable.ic_xp_settings
                     isBrave -> R.drawable.ic_xp_ie
                     isWhatsApp -> R.drawable.ic_xp_messenger
+                    isMail -> R.drawable.ic_xp_mail
                     isCamera -> R.drawable.ic_xp_camera
                     isContacts -> R.drawable.ic_xp_contacts
                     else -> 0
@@ -73,6 +75,7 @@ class AppRepository(private val context: Context) {
                         isSettings -> "Control Panel"
                         isBrave -> "Internet Explorer"
                         isWhatsApp -> "Windows Messenger"
+                        isMail -> "Mail"
                         else -> rawLabel
                     },
                     packageName = pkg,
@@ -132,6 +135,49 @@ class AppRepository(private val context: Context) {
     /** "My Documents" shortcut: for now, open the folder/file app. */
     fun openDocuments() = openFiles()
 
+    fun openPictures() {
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_APP_GALLERY)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(intent) }.isFailure) {
+            launchAppMatching("gallery", "photo")
+        }
+    }
+
+    fun openMusic() {
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_APP_MUSIC)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(intent) }.isFailure) {
+            launchAppMatching("music", "metrolist")
+        }
+    }
+
+    fun openSystemSettings() {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+
+    fun openDefaultAppsSettings() {
+        val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(intent) }.isFailure) {
+            openSystemSettings()
+        }
+    }
+
+    fun openPrintSettings() {
+        val intent = Intent(Settings.ACTION_PRINT_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(intent) }.isFailure) {
+            openSystemSettings()
+        }
+    }
+
     /** XP-style Internet Connection: opens Wi-Fi & mobile-data settings. */
     fun openNetworkSettings() {
         val wireless = Intent(Settings.ACTION_WIRELESS_SETTINGS)
@@ -147,19 +193,21 @@ class AppRepository(private val context: Context) {
     }
 
     /** Fallback for devices whose file manager/calendar doesn't declare the app category. */
-    private fun launchAppMatching(hint: String) {
-        val launcher = launcherApps ?: return
+    private fun launchAppMatching(vararg hints: String): Boolean {
+        val launcher = launcherApps ?: return false
         val user = Process.myUserHandle()
         val match = runCatching {
             launcher.getActivityList(null, user).firstOrNull { info ->
                 val label = info.label?.toString()?.lowercase().orEmpty()
                 val pkg = info.componentName.packageName.lowercase()
-                label.contains(hint) || pkg.contains(hint) || label.contains("${hint}s")
+                hints.any { hint ->
+                    label.contains(hint) || pkg.contains(hint) || label.contains("${hint}s")
+                }
             }
-        }.getOrNull() ?: return
-        runCatching {
+        }.getOrNull() ?: return false
+        return runCatching {
             launcher.startMainActivity(match.componentName, user, null, null)
-        }
+        }.isSuccess
     }
 
     fun uninstall(app: AppEntry) {

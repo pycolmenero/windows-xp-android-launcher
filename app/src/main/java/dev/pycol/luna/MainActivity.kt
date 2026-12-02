@@ -170,6 +170,11 @@ class MainActivity : ComponentActivity() {
                 onOpenFiles = repo::openFiles,
                 onOpenDocuments = repo::openDocuments,
                 onOpenNetwork = repo::openNetworkSettings,
+                onOpenPictures = repo::openPictures,
+                onOpenMusic = repo::openMusic,
+                onOpenComputer = repo::openSystemSettings,
+                onOpenDefaultApps = repo::openDefaultAppsSettings,
+                onOpenPrinters = repo::openPrintSettings,
             )
         }
     }

@@ -661,3 +661,241 @@ fun ChevronGlyph(
         }
     }
 }
+
+@Composable
+fun MineIcon(size: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        val r = this.size.minDimension * 0.25f
+        for (i in 0 until 8) {
+            val angle = Math.toRadians((i * 45).toDouble())
+            drawLine(
+                color = Color(0xFF2B2B2B),
+                start = Offset(cx + (r * 0.55f * kotlin.math.cos(angle)).toFloat(), cy + (r * 0.55f * kotlin.math.sin(angle)).toFloat()),
+                end = Offset(cx + (r * 1.55f * kotlin.math.cos(angle)).toFloat(), cy + (r * 1.55f * kotlin.math.sin(angle)).toFloat()),
+                strokeWidth = 1.6.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+        drawCircle(Color(0xFF303030), radius = r, center = Offset(cx, cy))
+        drawCircle(Color(0xFF777777), radius = r * 0.55f, center = Offset(cx - r * 0.25f, cy - r * 0.25f))
+        drawCircle(Color.White.copy(alpha = 0.65f), radius = r * 0.16f, center = Offset(cx - r * 0.35f, cy - r * 0.35f))
+    }
+}
+
+@Composable
+fun PictureGlyph(modifier: Modifier = Modifier, color: Color = Color(0xFF0A246A)) {
+    Canvas(modifier.size(18.dp)) {
+        val stroke = 1.dp.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(size.width * 0.1f, size.height * 0.18f),
+            size = Size(size.width * 0.8f, size.height * 0.64f),
+            cornerRadius = CornerRadius(1.5.dp.toPx()),
+            style = Stroke(stroke),
+        )
+        drawCircle(
+            color = color,
+            radius = size.width * 0.08f,
+            center = Offset(size.width * 0.32f, size.height * 0.35f),
+        )
+        val mountains = Path().apply {
+            moveTo(size.width * 0.2f, size.height * 0.7f)
+            lineTo(size.width * 0.42f, size.height * 0.45f)
+            lineTo(size.width * 0.58f, size.height * 0.62f)
+            lineTo(size.width * 0.7f, size.height * 0.52f)
+            lineTo(size.width * 0.82f, size.height * 0.7f)
+        }
+        drawPath(mountains, color, style = Stroke(stroke, cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+fun MusicGlyph(modifier: Modifier = Modifier, color: Color = Color(0xFF0A246A)) {
+    Canvas(modifier.size(18.dp)) {
+        val stroke = 1.2.dp.toPx()
+        drawOval(
+            color = color,
+            topLeft = Offset(size.width * 0.12f, size.height * 0.6f),
+            size = Size(size.width * 0.36f, size.height * 0.28f),
+        )
+        drawLine(
+            color = color,
+            start = Offset(size.width * 0.48f, size.height * 0.74f),
+            end = Offset(size.width * 0.48f, size.height * 0.18f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = color,
+            start = Offset(size.width * 0.48f, size.height * 0.18f),
+            end = Offset(size.width * 0.78f, size.height * 0.3f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawOval(
+            color = color,
+            topLeft = Offset(size.width * 0.52f, size.height * 0.42f),
+            size = Size(size.width * 0.3f, size.height * 0.22f),
+        )
+        drawLine(
+            color = color,
+            start = Offset(size.width * 0.78f, size.height * 0.53f),
+            end = Offset(size.width * 0.78f, size.height * 0.3f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+fun RunGlyph(modifier: Modifier = Modifier, color: Color = Color(0xFF0A246A)) {
+    Canvas(modifier.size(18.dp)) {
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(size.width * 0.08f, size.height * 0.2f),
+            size = Size(size.width * 0.84f, size.height * 0.6f),
+            cornerRadius = CornerRadius(1.5.dp.toPx()),
+            style = Stroke(1.dp.toPx()),
+        )
+        val x = size.width * 0.3f
+        val y = size.height * 0.52f
+        drawLine(color, Offset(x - size.width * 0.08f, y - size.height * 0.1f), Offset(x, y), 1.3.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(x, y), Offset(x - size.width * 0.08f, y + size.height * 0.1f), 1.3.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(x + size.width * 0.08f, y), Offset(x + size.width * 0.3f, y), 1.3.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+@Composable
+fun KeyGlyph(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier.size(14.dp)) {
+        val stroke = 1.2.dp.toPx()
+        drawCircle(color, radius = size.width * 0.18f, center = Offset(size.width * 0.35f, size.height * 0.35f), style = Stroke(stroke))
+        drawLine(
+            color,
+            Offset(size.width * 0.45f, size.height * 0.45f),
+            Offset(size.width * 0.85f, size.height * 0.82f),
+            stroke,
+            StrokeCap.Round,
+        )
+        drawLine(color, Offset(size.width * 0.64f, size.height * 0.66f), Offset(size.width * 0.78f, size.height * 0.55f), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun PowerGlyph(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier.size(14.dp)) {
+        val stroke = 1.4.dp.toPx()
+        drawArc(
+            color = color,
+            startAngle = -55f,
+            sweepAngle = 290f,
+            useCenter = false,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+        drawLine(
+            color = color,
+            start = Offset(size.width / 2f, 0f),
+            end = Offset(size.width / 2f, size.height * 0.48f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+fun RecentGlyph(modifier: Modifier = Modifier, color: Color = Color(0xFF0A246A)) {
+    Canvas(modifier.size(18.dp)) {
+        val stroke = 1.dp.toPx()
+        drawCircle(color, radius = size.minDimension * 0.4f, style = Stroke(stroke))
+        drawLine(color, center, Offset(size.width * 0.5f, size.height * 0.28f), 1.2.dp.toPx(), StrokeCap.Round)
+        drawLine(color, center, Offset(size.width * 0.7f, size.height * 0.52f), 1.2.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+@Composable
+fun CheckCircleGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(18.dp)) {
+        drawCircle(Color(0xFF3F9B32))
+        drawCircle(Color(0xFF8ED37E), radius = size.minDimension * 0.38f, style = Stroke(1.dp.toPx()))
+        val check = Path().apply {
+            moveTo(size.width * 0.25f, size.height * 0.52f)
+            lineTo(size.width * 0.43f, size.height * 0.70f)
+            lineTo(size.width * 0.76f, size.height * 0.30f)
+        }
+        drawPath(check, Color.White, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun PrinterGlyph(modifier: Modifier = Modifier, color: Color = Color(0xFF0A246A)) {
+    Canvas(modifier.size(18.dp)) {
+        val stroke = 1.dp.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(size.width * 0.25f, size.height * 0.12f),
+            size = Size(size.width * 0.5f, size.height * 0.26f),
+            cornerRadius = CornerRadius(1.dp.toPx()),
+            style = Stroke(stroke),
+        )
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(size.width * 0.12f, size.height * 0.38f),
+            size = Size(size.width * 0.76f, size.height * 0.3f),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+            style = Stroke(stroke),
+        )
+        drawRect(
+            color = color,
+            topLeft = Offset(size.width * 0.25f, size.height * 0.62f),
+            size = Size(size.width * 0.5f, size.height * 0.26f),
+            style = Stroke(stroke),
+        )
+        drawCircle(color, radius = size.width * 0.045f, center = Offset(size.width * 0.7f, size.height * 0.52f))
+    }
+}
+
+/** Small XP-style landscape avatar for the Start panel header. */
+@Composable
+fun XpUserAvatar(avatarSize: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(avatarSize)) {
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Color(0xFFF3A63B), Color(0xFFF8D38A), Color(0xFF8FC9EE))
+            )
+        )
+        drawCircle(
+            color = Color(0xFFFFF0B8),
+            radius = size.minDimension * 0.13f,
+            center = Offset(size.width * 0.72f, size.height * 0.22f),
+        )
+        val hill = Path().apply {
+            moveTo(0f, size.height * 0.58f)
+            quadraticBezierTo(
+                size.width * 0.28f,
+                size.height * 0.40f,
+                size.width * 0.55f,
+                size.height * 0.58f,
+            )
+            quadraticBezierTo(
+                size.width * 0.80f,
+                size.height * 0.75f,
+                size.width,
+                size.height * 0.58f,
+            )
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(
+            hill,
+            Brush.verticalGradient(listOf(Color(0xFF91C84A), Color(0xFF3F7B2B))),
+        )
+        drawRect(
+            color = Color(0xFF2C5A9C),
+            topLeft = Offset(0f, size.height * 0.91f),
+            size = Size(size.width, size.height * 0.09f),
+        )
+    }
+}

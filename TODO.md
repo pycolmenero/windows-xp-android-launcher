@@ -15,9 +15,17 @@
 [x] re-brand WhatsApp as "Windows Messenger" with the provided icon
 [x] create public repo and push
     (pushed to pycolmenero/windows-xp-android-launcher; owner will make it private later)
-[] update new internet-explorer and camera icons, and add mail (proton mail)
-[] improve toolbar icon and gradients as screenshot
-[] improve heavely start panel as screenshot
-[] add minesweeper
+[x] update new internet-explorer and camera icons, and add mail (proton mail)
+    (new 1024/1080 source assets exported; Proton Mail shows as "Mail" with mail.webp)
+[x] folders name are lost and renamed to "media" when moved to different grid slot
+    (optimistic workingDesktop prevents stale rename writes; needs a quick rename+drag test)
+[x] improve toolbar icon and gradients as screenshot
+    (supplied XP Start button image, time-only tray, no Desktop task button)
+[x] improve heavely start panel as screenshot
+    (two-column XP panel, user header, pinned Internet/E-mail, Places, All Programs, footer)
+[x] use the icon-pack artwork for the Start-panel places, footer, Minesweeper and Mail
+[x] render the XP boot/loading screen while apps and desktop load
+[x] add minesweeper
+    (Start panel -> Minesweeper; 9x9/10 mines, first click safe, flags, timer, smiley reset)
 
 [] add clippy to take quick notes

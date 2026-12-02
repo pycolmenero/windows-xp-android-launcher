@@ -483,3 +483,80 @@ fun RenameFolderWindow(
         }
     }
 }
+
+/* -------------------------------------------------------------------- run box */
+
+@Composable
+fun RunWindow(
+    onSubmit: (String) -> Boolean,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var value by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    fun submit() {
+        if (onSubmit(value)) onClose() else failed = true
+    }
+
+    XpWindow(
+        title = "Run",
+        onClose = onClose,
+        modifier = modifier,
+        bodyColor = Xp.windowBody,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RunGlyph(Modifier.size(24.dp), Color(0xFF0A246A))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Type the name of a program, folder, document, " +
+                        "or Internet resource, and Luna will open it for you.",
+                    color = Xp.windowText,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Open:", color = Xp.windowText, fontSize = 11.sp)
+                Spacer(Modifier.width(6.dp))
+                XpTextField(
+                    value = value,
+                    onValueChange = {
+                        value = it
+                        failed = false
+                    },
+                    placeholder = "program or package name",
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester),
+                )
+            }
+            if (failed) {
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = "Luna can't find that program. Try its name or package.",
+                    color = Color(0xFF9B1B1B),
+                    fontSize = 9.sp,
+                    lineHeight = 12.sp,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End),
+            ) {
+                XpButton("OK", onClick = { submit() }, primary = true)
+                XpButton("Cancel", onClick = onClose)
+            }
+        }
+    }
+}

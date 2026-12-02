@@ -29,11 +29,12 @@ Decision: **build our own, from scratch, XP-shaped.** The long-term goal is
 "this but way better and free": folders, any icon → any app, no limits, no IAP, no
 telemetry. Widgets are explicitly **out of scope**.
 
-Current milestone (0.3.0): XP desktop + classic Bliss wallpaper → taskbar with clock/battery
-→ Start menu listing all apps → persistent pins, folders, free grid placement, search,
-custom wallpapers, a Recycle Bin shortcut, a calendar clock, a Control Panel rebrand,
-Internet Explorer for Brave, Windows Messenger for WhatsApp, and user-supplied XP icons for
-folder/bin/camera/contacts/My Documents/Internet Connection.
+Current milestone (0.3.0): XP desktop + classic Bliss wallpaper → XP boot/loading screen on
+cold start → taskbar with the supplied Start-button image and time-only tray → a two-column
+XP Start panel with user header, pinned Internet/E-mail, Places, All Programs and
+Log Off/Turn Off → persistent pins, folders, free grid placement, custom wallpapers,
+Recycle Bin/Documents/Network shortcuts, Control Panel / Internet Explorer / Windows
+Messenger / Mail rebrands, and a playable Minesweeper.
 
 `TODO.md` in the project root is the owner’s short list. Items 1–5 are implemented in 0.3.0;
 item 6 (Clippy quick notes) is still open.
@@ -140,13 +141,17 @@ XP/
         │       │                    #   buttons, checkboxes, context menus, glyphs
         │       ├── Desktop.kt       # wallpaper, slot-based grid, drag & drop,
         │       │                    #   folders, Recycle Bin, overlays, custom image loader
-        │       ├── SettingsWindows.kt # Display Properties, About, Rename dialogs
+        │       ├── Minesweeper.kt   # playable 9x9 XP Minesweeper window
+        │       ├── SettingsWindows.kt # Display Properties, About, Rename, Run dialogs
         │       ├── StartMenu.kt     # Favorites/All programs, search, footer
         │       └── Taskbar.kt       # taskbar, Start button, battery, calendar clock
         └── res/
             ├── drawable/ic_launcher_foreground.xml
             ├── drawable-nodpi/wallpaper.jpg   # classic Bliss, 1080x2408 portrait crop
+            ├── drawable-nodpi/loading_xp.png  # XP boot/loading screen
+            ├── drawable-nodpi/ic_xp_start.png # supplied Start button image
             ├── drawable-nodpi/ic_xp_*.png     # user-supplied XP icon assets
+            ├── drawable-nodpi/ic_xp_menu_*.png # icon-pack Places/footer assets
             ├── mipmap-anydpi-v26/ic_launcher.xml
             └── values/strings.xml, themes.xml
 ```
@@ -171,16 +176,20 @@ XP/
   "Internet Explorer" and uses the user-supplied XP IE icon. Display-only rebrand.
 - **WhatsApp → Windows Messenger:** every `com.whatsapp` entry is labelled
   "Windows Messenger" and uses the user-supplied Windows Messenger icon. Display-only.
+- **Proton Mail → Mail:** every `ch.protonmail.android` entry is labelled "Mail" and uses
+  the supplied XP mail icon. Display-only.
 - **Camera / Contacts:** apps whose launcher label is exactly "Camera" or "Contacts" get
   the user-supplied XP camera and contacts icons. Labels are unchanged.
 - `openCalendar()` starts `ACTION_MAIN` + `CATEGORY_APP_CALENDAR` (the system default;
   Proton Calendar on this phone), falling back to any launcher app whose label/package
   contains "calendar".
-- `openFiles()` does the same with `CATEGORY_APP_FILES`, falling back to a label/package
-  containing "file".
+- `openFiles()` / `openPictures()` / `openMusic()` use `CATEGORY_APP_FILES` /
+  `CATEGORY_APP_GALLERY` / `CATEGORY_APP_MUSIC`, with label/package fallbacks.
 - `openDocuments()` = `openFiles()` for now (My Documents opens the folder/file app).
 - `openNetworkSettings()` starts `Settings.ACTION_WIRELESS_SETTINGS` (Wi-Fi & data tab),
   falling back to `ACTION_WIFI_SETTINGS`.
+- `openSystemSettings()`, `openDefaultAppsSettings()` and `openPrintSettings()` back the
+  My Computer / Set Program Access / Printers and Faxes entries.
 - `openAppInfo()` / `uninstall()` use standard system intents; no special permissions.
 - `LauncherApps.Callback` registration is exposed; MainActivity refreshes apps on package
   changes and every `ON_START`.
@@ -207,6 +216,8 @@ XP/
   free cells on existing layouts. A fresh default places them at slots 0, 1, 2.
 
 ### `ui/Desktop.kt`
+- **Startup screen:** `ui/Desktop.kt` overlays the supplied XP boot/loading image until both
+  app enumeration and DataStore desktop loading complete (450 ms minimum, 4 s fallback).
 - **Wallpaper**:
   - Default is the classic Windows XP **Bliss** photograph, pre-cropped to 1080×2408
     (portrait) and bundled as `res/drawable-nodpi/wallpaper.jpg`.
@@ -253,18 +264,26 @@ XP/
 - Missing pinned apps render as a “?” placeholder; no destructive auto-prune.
 
 ### `ui/StartMenu.kt`
-- XP header with original crescent mark, "Luna / Your desktop", italic `start`.
-- Vertical blue side rail; rotated "Luna" label is fully visible (`maxLines=1`,
-  `softWrap=false`, explicit width).
-- Search field with magnifier, clear, keyboard Go (launches first result).
-- **Favorites** = current desktop items sorted by slot (apps, folders, Recycle Bin,
-  My Documents, Internet Connection); folders show item counts.
-- **All programs** = every launchable app, sorted; long-press to pin/unpin, app info,
-  uninstall.
-- Footer: Display Properties, About, version.
-- Home banner only when Luna is not the default home.
-- Height caps at 620 dp and shrinks above the keyboard with `imePadding()` and
-  `statusBarsPadding()`.
+- Matches the Launcher XP reference: user picture + **acolme** header, 50/50 two-column
+  body, pale-blue Places column, and blue Log Off/Turn Off footer.
+- Left pane:
+  - Featured **Internet** (Internet Explorer) and **E-mail** (Mail) rows with subtitles,
+    pinned like XP.
+  - Divider, then the current desktop apps/folders (the user's favorites).
+  - Fixed **Minesweeper** row with the icon-pack artwork.
+  - **All Programs** switch with the green circle arrow; in All Programs it becomes
+    "Favorites" with a blue arrow. Long-press app rows for pin/unpin, app info, uninstall.
+  - Search is hidden by default like the reference; the right-pane **Search** button reveals
+    it, focuses the field, and opens All Programs.
+- Right pane places use the supplied high-resolution XP icon pack:
+  - My Documents, My Recent Programs, My Pictures, My Music, My Computer
+  - Control Panel, Set Program Access and Defaults, Connect To, Printers and Faxes
+  - Help and Support, Search, Run…
+  - Trailing arrows on My Recent Programs / Connect To.
+- Footer: icon-pack **Log Off** and **Turn Off** orange squares; Log Off closes the panel,
+  Turn Off shows the orange-on-black "It is now safe to turn off your phone" screen (tap to
+  return).
+- Home banner only when Luna is not the default home. Menu height 520 dp; IME-aware.
 
 ### `ui/SettingsWindows.kt`
 - **Display Properties** (beige XP window):
@@ -277,20 +296,22 @@ XP/
 - **Rename folder**: auto-focused field, Done/OK/Cancel, lifts above the keyboard.
 
 ### `ui/Taskbar.kt`
-- XP blue gradient taskbar, green Start button with original 4-square flag, pressed state.
-- "Desktop" task button closes overlays.
-- Tray: battery percentage + charge bolt, low-battery color, and a clock that opens the
-  default calendar app when tapped. Clock supports 24-hour / 12-hour.
-- Taskbar fills the 3-button navigation area with the gradient.
+- XP blue gradient taskbar with a thin top highlight and 3-button nav-area fill.
+- Full supplied XP **start button image** (484×162), scaled to taskbar height, with pressed
+  offset/alpha.
+- No Desktop task button (matches the reference); the taskbar is Start + spacer + tray.
+- Tray: time-only blue clock block that opens the default calendar when tapped. Battery/date
+  were removed to match the reference; the Android status bar still shows them.
+- `TASKBAR_HEIGHT = 43 dp` includes the 1 dp top highlight and 2 dp bottom edge.
 
 ### `MainActivity.kt`
 - Edge-to-edge; no action bar.
 - Loads apps + DataStore state; initializes default desktop only when DataStore has never
-  stored one. Adds the Recycle Bin to existing layouts once.
+  stored one. Guarantees Recycle Bin, My Documents and Internet Connection on old layouts.
 - Refreshes apps on `ON_START` and via package callbacks.
 - HOME role via `RoleManager` on Android 10+, fallback `Settings.ACTION_HOME_SETTINGS`.
-- Route launch, app info, uninstall, calendar/files/documents/network intents,
-  wallpaper/settings, and desktop writes.
+- Routes launch, app info, uninstall, calendar/files/documents/network/pictures/music/
+  default-apps/printer-settings intents, wallpaper/settings, and desktop writes.
 
 ---
 
@@ -308,17 +329,16 @@ On-device (0.2.0 build):
 - About window, Back handling, battery/clock, 12-icon column-major layout.
 - Custom wallpaper code path compiles/lints; not yet exercised on-device in 0.3.0.
 
-Static checks for 0.3.0:
+Static checks for the Start-panel/Minesweeper batch:
 - `assembleDebug` + `lintDebug` pass.
-- The five TODO items compile: clock→calendar intent, Bliss resource, Recycle Bin item,
-  slot-based free placement, Control Panel label/icon.
-- Rebrands compile: Internet Explorer (Brave), Windows Messenger (WhatsApp), Control Panel
-  (Settings), plus camera/contacts icon overrides.
-- The user-supplied XP assets are packaged and wired for bin, folders, IE, Control Panel,
-  camera, contacts, My Documents and Internet Connection.
-- **Not yet launched on-device after the icon batch:** real assets, migration of My
-  Documents/Internet Connection, Windows Messenger icon, folder open icon. The APK is
-  installed; press Home when the phone is free.
+- New Start panel compiles: featured Internet/E-mail, Places rows, All Programs switch,
+  Log Off/Turn Off, hidden search revealed by the Places Search button.
+- Minesweeper compiles (9x9/10 mines, first-click-safe, flags, timer, win/loss states).
+- Mail rebrand and the refreshed camera/IE assets are packaged.
+- Folder rename/drag race fixed by keeping an optimistic `workingDesktop` copy.
+- **Not yet visually verified on-device:** the new two-column Start panel, taskbar
+  time-only tray, Minesweeper, and the folder rename+drag flow. Press Home when free and
+  compare against the reference; the APK is installed.
 
 ---
 
@@ -339,15 +359,18 @@ Static checks for 0.3.0:
    "Empty Recycle Bin"; today it only opens Files.
 4. **Custom wallpaper persistence hardening**: copy the picked image bytes into app storage
    instead of relying only on the content URI grant; add an EXIF orientation note/fallback.
-5. **Start menu**: power/lock menu, hide apps, sort options, separate favorites from desktop
-   pins, letter headers.
-6. **Settings**: bundled wallpaper gallery, clock seconds, taskbar height, click sounds,
+5. **Start menu polish**: power/lock behavior, hide apps, sort/recents, letter headers,
+   and refine against the reference screenshot; current panel is functional but needs a
+   visual pass on-device.
+6. **Minesweeper polish**: chording, difficulty levels, high-score/best time, and a desktop
+   shortcut in addition to the Start-panel row.
+7. **Settings**: bundled wallpaper gallery, clock seconds, taskbar height, click sounds,
    icon packs.
-7. **Robustness**: prune missing pins after a stable app load; DataStore migration version;
+8. **Robustness**: prune missing pins after a stable app load; DataStore migration version;
    work-profile support; icon cache.
-8. **Tests**: pure JVM JSON/slot round-trip + drop transformations; instrumentation for
+9. **Tests**: pure JVM JSON/slot round-trip + drop transformations; instrumentation for
    drag/drop and Back priority.
-9. **Clippy quick notes** (TODO #6), if desired.
+10. **Clippy quick notes** (TODO #6), if desired.
 10. **Distribution prep**: decide package rename, signing, Play policy (`<queries>` is safe;
     never add `QUERY_ALL_PACKAGES`), and replace the copyrighted Bliss wallpaper before
     publishing.
@@ -415,8 +438,19 @@ Update" joke entry — tone/personality inspiration for Luna.
   removed. Bin/Documents open Files; Network opens Wi-Fi/data settings. Do not claim real
   trash/delete behavior yet.
 - The rebrands are **display-only**: Internet Explorer is still Brave, Windows Messenger is
-  still WhatsApp, Control Panel is still Settings. App info, uninstall, notifications and
-  system labels keep the real app names.
+  still WhatsApp, Mail is still Proton Mail, Control Panel is still Settings. App info,
+  uninstall, notifications and system labels keep the real app names.
+- The taskbar tray is intentionally **time-only** to match the reference; battery/date live
+  in the Android status bar. The Desktop task button was removed; overlays close via their
+  own scrim/X/Back, and Start toggles the menu.
+- Start menu Search is hidden by default (as in the reference); use the Places **Search**
+  button to reveal it. All Programs is the bottom-left switch.
+- The full 157 MB high-resolution icon pack is a local reference and is ignored by git;
+  only the selected 256² icons are packaged in `res/drawable-nodpi/ic_xp_menu_*`. This keeps
+  clones small. The pack and selected icons are still Microsoft artwork (personal use only).
+- The startup boot screen and Start button image are user-supplied Microsoft artwork too.
+- Minesweeper is launched from the fixed Start-panel row. It is a Luna overlay, not a
+  separate Android app; it has no desktop shortcut yet.
 - Cross-page dragging is not implemented. Dragging is limited to the current page.
 - Folder contents are top-level `DeskApp` references (no nested folders). Removing an app
   from a folder unpins it. Empty folders are kept on purpose.

@@ -21,15 +21,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,25 +40,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pycol.luna.AppEntry
+import dev.pycol.luna.R
+import dev.pycol.luna.data.DeskApp
 import dev.pycol.luna.data.DeskDocuments
 import dev.pycol.luna.data.DeskFolder
 import dev.pycol.luna.data.DeskNetwork
@@ -80,12 +87,31 @@ fun StartMenu(
     onRequestHome: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenPictures: () -> Unit,
+    onOpenMusic: () -> Unit,
+    onOpenComputer: () -> Unit,
+    onOpenDefaultApps: () -> Unit,
+    onOpenPrinters: () -> Unit,
+    onOpenRun: () -> Unit,
+    onLogOff: () -> Unit,
+    onTurnOff: () -> Unit,
+    onOpenMinesweeper: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var view by remember { mutableStateOf(StartView.FAVORITES) }
     var query by remember { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
+    var searchVisible by remember { mutableStateOf(false) }
+    var searchFocusTick by remember { mutableStateOf(0) }
+    val searchFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(searchFocusTick) {
+        if (searchFocusTick > 0) {
+            searchFocus.requestFocus()
+            keyboard?.show()
+        }
+    }
 
     val isSearching = query.isNotBlank()
     val searchResults = remember(apps, query) {
@@ -95,54 +121,84 @@ fun StartMenu(
                 it.packageName.contains(query, ignoreCase = true)
         }
     }
-    val showAllApps = view == StartView.ALL || isSearching
-    val listedApps = if (isSearching) searchResults else apps
+    val featuredInternet = remember(apps) {
+        apps.firstOrNull { it.packageName == "com.brave.browser" }
+    }
+    val featuredMail = remember(apps) {
+        apps.firstOrNull { it.packageName == "ch.protonmail.android" }
+    }
+    val quickFavorites = remember(favorites, featuredInternet, featuredMail) {
+        favorites.filter {
+            (it.app != null || it.item is DeskFolder) &&
+                it.item.key != featuredInternet?.key &&
+                it.item.key != featuredMail?.key
+        }
+    }
+    val showFeatured = view == StartView.FAVORITES && !isSearching && !searchVisible
+    val showSearch = searchVisible || isSearching
+
+    val focusSearch: () -> Unit = {
+        searchVisible = true
+        view = StartView.ALL
+        query = ""
+        searchFocusTick++
+        Unit
+    }
 
     Column(
         modifier
             .width(width)
             .height(height)
-            .clip(RoundedCornerShape(topEnd = 8.dp))
+            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
             .background(Xp.menuBody)
-            .border(1.dp, Xp.menuBorder, RoundedCornerShape(topEnd = 8.dp))
+            .border(1.dp, Xp.menuBorder, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
     ) {
-        MenuHeader(isHome = isHome)
-        HorizontalRule(color = Color(0xFF0A246A))
+        MenuHeader()
+        HorizontalRule(color = Xp.menuBorder)
 
         Row(Modifier.weight(1f)) {
-            SideRail()
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                if (showSearch) {
+                    SearchBox(
+                        query = query,
+                        onQueryChange = { query = it },
+                        focused = searchFocused,
+                        onFocusChanged = { searchFocused = it },
+                        onGo = {
+                            searchResults.firstOrNull()?.let {
+                                keyboard?.hide()
+                                onLaunch(it)
+                            }
+                        },
+                        focusRequester = searchFocus,
+                    )
+                    HorizontalRule()
+                }
 
-            Column(Modifier.weight(1f)) {
-                SearchBox(
-                    query = query,
-                    onQueryChange = {
-                        query = it
-                        if (it.isNotBlank()) view = StartView.ALL
-                    },
-                    focused = searchFocused,
-                    onFocusChanged = { searchFocused = it },
-                    onGo = {
-                        searchResults.firstOrNull()?.let {
-                            keyboard?.hide()
-                            onLaunch(it)
-                        }
-                    },
-                )
-                HorizontalRule()
-                Tabs(
-                    view = view,
-                    isSearching = isSearching,
-                    resultCount = searchResults.size,
-                    onViewChange = {
-                        query = ""
-                        view = it
-                    },
-                )
-                HorizontalRule()
+                if (showFeatured) {
+                    featuredInternet?.let { app ->
+                        FeaturedRow(
+                            label = "Internet",
+                            subtitle = app.label,
+                            app = app,
+                            onLaunch = onLaunch,
+                        )
+                    }
+                    featuredMail?.let { app ->
+                        FeaturedRow(
+                            label = "E-mail",
+                            subtitle = app.label,
+                            app = app,
+                            onLaunch = onLaunch,
+                        )
+                    }
+                    HorizontalRule()
+                }
 
                 Box(Modifier.weight(1f)) {
                     when {
                         !appsLoaded -> LoadingPane()
+
                         isSearching -> AppList(
                             apps = searchResults,
                             emptyMessage = "No programs match \u201c$query\u201d.",
@@ -150,15 +206,15 @@ fun StartMenu(
                             onContext = onContext,
                         )
 
-                        showAllApps -> AppList(
-                            apps = listedApps,
+                        view == StartView.ALL -> AppList(
+                            apps = apps,
                             emptyMessage = "No programs found.",
                             onLaunch = onLaunch,
                             onContext = onContext,
                         )
 
                         else -> FavoritesPane(
-                            favorites = favorites,
+                            favorites = quickFavorites,
                             onLaunch = onLaunch,
                             onOpenFolder = onOpenFolder,
                             onOpenTrash = onOpenTrash,
@@ -169,17 +225,52 @@ fun StartMenu(
                     }
                 }
 
-                if (!isHome) {
-                    HomeBanner(onClick = onRequestHome)
+                if (!isSearching) {
+                    HorizontalRule()
+                    GameRow(onClick = onOpenMinesweeper)
+                    HorizontalRule()
+                    ViewSwitchRow(
+                        view = view,
+                        onViewChange = {
+                            view = it
+                            query = ""
+                            searchVisible = false
+                        },
+                    )
                 }
             }
+
+            Box(Modifier.width(1.dp).fillMaxHeight().background(Xp.menuBorder))
+
+            PlacesPane(
+                onOpenDocuments = onOpenDocuments,
+                onOpenPictures = onOpenPictures,
+                onOpenMusic = onOpenMusic,
+                onOpenComputer = onOpenComputer,
+                onOpenDefaultApps = onOpenDefaultApps,
+                onOpenPrinters = onOpenPrinters,
+                onOpenSettings = onOpenSettings,
+                onOpenNetwork = onOpenNetwork,
+                onOpenAbout = onOpenAbout,
+                onSearch = focusSearch,
+                onOpenRun = onOpenRun,
+                onOpenRecentPrograms = {
+                    view = StartView.ALL
+                    query = ""
+                    searchVisible = false
+                },
+                modifier = Modifier.width(160.dp).fillMaxHeight(),
+            )
         }
 
-        HorizontalRule(color = Color(0xFF0A246A))
+        if (!isHome) {
+            HomeBanner(onClick = onRequestHome)
+        }
+
+        HorizontalRule(color = Xp.menuBorder)
         MenuFooter(
-            version = LUNA_VERSION,
-            onOpenSettings = onOpenSettings,
-            onOpenAbout = onOpenAbout,
+            onLogOff = onLogOff,
+            onTurnOff = onTurnOff,
         )
     }
 }
@@ -187,75 +278,38 @@ fun StartMenu(
 /* --------------------------------------------------------------------- header */
 
 @Composable
-private fun MenuHeader(isHome: Boolean) {
+private fun MenuHeader() {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(58.dp)
+            .height(54.dp)
             .background(
                 Brush.verticalGradient(
                     listOf(Xp.menuHeaderTop, Xp.menuHeaderBottom)
                 )
             )
-            .padding(horizontal = 9.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LunaMark(42.dp)
-        Spacer(Modifier.width(9.dp))
-        Column {
-            Text(
-                text = "Luna",
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                style = TextStyle(
-                    shadow = androidx.compose.ui.graphics.Shadow(Color(0x88000000), Offset(1f, 1f), 1f)
-                ),
-            )
-            Text(
-                text = if (isHome) "Your desktop" else "Almost home",
-                color = Color(0xFFCFE0FF),
-                fontSize = 10.sp,
-            )
+        Box(
+            Modifier
+                .size(44.dp)
+                .background(Color.White)
+                .border(1.dp, Color(0x99FFFFFF), RoundedCornerShape(1.dp))
+                .padding(2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            XpUserAvatar(40.dp)
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(9.dp))
         Text(
-            text = "start",
-            color = Color.White.copy(alpha = 0.9f),
+            text = "acolme",
+            color = Color.White,
             fontSize = 16.sp,
-            fontStyle = FontStyle.Italic,
             fontWeight = FontWeight.Bold,
             style = TextStyle(
                 shadow = androidx.compose.ui.graphics.Shadow(Color(0x88000000), Offset(1f, 1f), 1f)
             ),
-        )
-    }
-}
-
-@Composable
-private fun SideRail() {
-    Box(
-        modifier = Modifier
-            .width(26.dp)
-            .fillMaxHeight()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Xp.menuHeaderTop, Color(0xFF2A6BD0), Color(0xFF16418C))
-                )
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "Luna",
-            color = Color(0xFFBFD6FF),
-            fontSize = 14.sp,
-            fontStyle = FontStyle.Italic,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .widthIn(min = 90.dp)
-                .rotate(-90f),
         )
     }
 }
@@ -269,38 +323,40 @@ private fun SearchBox(
     focused: Boolean,
     onFocusChanged: (Boolean) -> Unit,
     onGo: () -> Unit,
+    focusRequester: FocusRequester,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .background(Color(0xFFF0F3F8))
-            .padding(horizontal = 6.dp, vertical = 5.dp),
+            .padding(horizontal = 5.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier
                 .weight(1f)
-                .height(29.dp)
+                .height(28.dp)
                 .background(Color.White)
                 .border(
                     1.dp,
                     if (focused) Color(0xFF316AC5) else Color(0xFF7F9DB9),
                 )
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SearchGlyph()
-            Spacer(Modifier.width(5.dp))
+            Spacer(Modifier.width(4.dp))
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = TextStyle(color = Color(0xFF101010), fontSize = 12.sp),
+                textStyle = TextStyle(color = Color(0xFF101010), fontSize = 11.sp),
                 cursorBrush = SolidColor(Color(0xFF0A246A)),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { onGo() }),
                 modifier = Modifier
                     .weight(1f)
+                    .focusRequester(focusRequester)
                     .onFocusChanged { onFocusChanged(it.isFocused) },
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
@@ -308,7 +364,7 @@ private fun SearchBox(
                             Text(
                                 text = "Search programs",
                                 color = Color(0xFF858585),
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                             )
                         }
                         inner()
@@ -318,91 +374,119 @@ private fun SearchBox(
             if (query.isNotEmpty()) {
                 Box(
                     Modifier
-                        .size(18.dp)
+                        .size(17.dp)
                         .clip(RoundedCornerShape(9.dp))
                         .clickable { onQueryChange("") },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("×", color = Color(0xFF6A6A6A), fontSize = 14.sp)
+                    Text("×", color = Color(0xFF6A6A6A), fontSize = 13.sp)
                 }
             }
         }
     }
 }
 
-/* ----------------------------------------------------------------------- tabs */
+/* ----------------------------------------------------------------- view switch */
 
 @Composable
-private fun Tabs(
-    view: StartView,
-    isSearching: Boolean,
-    resultCount: Int,
-    onViewChange: (StartView) -> Unit,
-) {
+private fun GameRow(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Row(
         Modifier
             .fillMaxWidth()
-            .height(29.dp)
-            .background(Color(0xFFE7EBF2))
-            .padding(start = 5.dp, end = 5.dp, top = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+            .height(31.dp)
+            .background(if (pressed) Xp.highlight else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isSearching) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = if (resultCount == 1) "1 result" else "$resultCount results",
-                    color = Xp.menuMuted,
-                    fontSize = 10.sp,
-                )
-            }
-        } else {
-            StartTab(
-                label = "Favorites",
-                selected = view == StartView.FAVORITES,
-                modifier = Modifier.weight(1f),
-            ) { onViewChange(StartView.FAVORITES) }
-            StartTab(
-                label = "All programs",
-                selected = view == StartView.ALL,
-                modifier = Modifier.weight(1f),
-            ) { onViewChange(StartView.ALL) }
-        }
+        XpAssetIcon(R.drawable.ic_xp_menu_minesweeper, null, 22.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "Minesweeper",
+            color = if (pressed) Color.White else Xp.menuText,
+            fontSize = 12.sp,
+        )
     }
 }
 
 @Composable
-private fun StartTab(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-            .background(if (selected) Xp.menuBody else Color(0xFFD3DAE6))
-            .border(
-                1.dp,
-                if (selected) Color(0xFF8DA9D6) else Color(0xFFB5BECB),
-                RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+private fun ViewSwitchRow(view: StartView, onViewChange: (StartView) -> Unit) {    val toAll = view == StartView.FAVORITES
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(31.dp)
+            .clickable { onViewChange(if (toAll) StartView.ALL else StartView.FAVORITES) }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(if (toAll) Color(0xFF2E9E2E) else Color(0xFF2F63C8))
+                .border(1.dp, Color(0x66000000), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            ChevronGlyph(Modifier.size(8.dp), Color.White, pointsRight = toAll)
+        }
+        Spacer(Modifier.width(6.dp))
         Text(
-            text = label,
-            fontSize = 10.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) Xp.menuText else Xp.menuMuted,
+            text = if (toAll) "All Programs" else "Favorites",
+            color = Xp.menuText,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }
 
 /* ----------------------------------------------------------------- app lists */
+
+@Composable
+private fun FeaturedRow(
+    label: String,
+    subtitle: String,
+    app: AppEntry,
+    onLaunch: (AppEntry) -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(42.dp)
+            .background(if (pressed) Xp.highlight else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = null) { onLaunch(app) }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            bitmap = app.icon,
+            contentDescription = app.label,
+            modifier = Modifier.size(28.dp),
+            contentScale = ContentScale.Fit,
+        )
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(
+                text = label,
+                color = if (pressed) Color.White else Xp.menuText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                color = if (pressed) Color(0xFFD7E6FF) else Xp.menuMuted,
+                fontSize = 9.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
 
 @Composable
 private fun AppList(
@@ -417,7 +501,7 @@ private fun AppList(
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 3.dp),
+        contentPadding = PaddingValues(vertical = 2.dp),
     ) {
         items(apps, key = { it.key }) { app ->
             MenuAppRow(
@@ -441,14 +525,14 @@ private fun FavoritesPane(
 ) {
     if (favorites.isEmpty()) {
         EmptyPane(
-            "Nothing pinned yet.\nOpen All programs and long-press an app\n" +
-                "to add it to your desktop.",
+            "Nothing pinned yet.\nUse All Programs below to add apps\n" +
+                "to your desktop.",
         )
         return
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 3.dp),
+        contentPadding = PaddingValues(vertical = 2.dp),
     ) {
         items(favorites, key = { it.item.key }) { favorite ->
             FavoriteRow(
@@ -494,12 +578,12 @@ private fun MenuAppRow(
         Image(
             bitmap = app.icon,
             contentDescription = app.label,
-            modifier = Modifier.size(26.dp),
+            modifier = Modifier.size(25.dp),
         )
         Text(
             text = app.label,
             color = if (pressed) Color.White else Xp.menuText,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -523,7 +607,7 @@ private fun FavoriteRow(
     val trash = favorite.item is DeskTrash
     val documents = favorite.item is DeskDocuments
     val network = favorite.item is DeskNetwork
-    val missingApp = favorite.item as? dev.pycol.luna.data.DeskApp
+    val missingApp = favorite.item as? DeskApp
     val target = when {
         favorite.app != null -> MenuTarget.App(favorite.app)
         folder != null -> MenuTarget.Folder(folder)
@@ -563,26 +647,26 @@ private fun FavoriteRow(
             },
     ) {
         when {
-            folder != null -> FolderIcon(size = 26.dp)
+            folder != null -> FolderIcon(size = 25.dp)
 
-            trash -> TrashIcon(26.dp)
+            trash -> TrashIcon(25.dp)
 
-            documents -> DocumentsIcon(26.dp)
+            documents -> DocumentsIcon(25.dp)
 
-            network -> NetworkIcon(26.dp)
+            network -> NetworkIcon(25.dp)
 
             favorite.app != null -> Image(
                 bitmap = favorite.app.icon,
                 contentDescription = favorite.label,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(25.dp),
             )
 
-            else -> MissingAppIcon(26.dp)
+            else -> MissingAppIcon(25.dp)
         }
         Text(
             text = favorite.label,
             color = if (pressed) Color.White else Xp.menuText,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -607,24 +691,24 @@ private fun MenuRowShell(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 38.dp)
+            .heightIn(min = 36.dp)
             .background(if (pressed) Xp.highlight else Color.Transparent)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
 }
 
 @Composable
 private fun EmptyPane(message: String) {
-    Box(Modifier.fillMaxSize().padding(18.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
         Text(
             text = message,
             color = Xp.menuMuted,
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            fontSize = 10.5.sp,
+            lineHeight = 15.sp,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -634,6 +718,132 @@ private fun LoadingPane() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text("Loading programs…", color = Xp.menuMuted, fontSize = 11.sp)
     }
+}
+
+/* ------------------------------------------------------------------- places */
+
+@Composable
+private fun PlacesPane(
+    onOpenDocuments: () -> Unit,
+    onOpenPictures: () -> Unit,
+    onOpenMusic: () -> Unit,
+    onOpenComputer: () -> Unit,
+    onOpenDefaultApps: () -> Unit,
+    onOpenPrinters: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenNetwork: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onSearch: () -> Unit,
+    onOpenRun: () -> Unit,
+    onOpenRecentPrograms: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFDCEBFC), Color(0xFFC3D9F4))
+                )
+            )
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 4.dp),
+    ) {
+        PlaceRow("My Documents", onOpenDocuments) {
+            XpAssetIcon(R.drawable.ic_xp_menu_documents, null, 18.dp)
+        }
+        PlaceRow("My Recent Programs", onOpenRecentPrograms, trailingArrow = true) {
+            XpAssetIcon(R.drawable.ic_xp_menu_recent, null, 18.dp)
+        }
+        PlaceRow("My Pictures", onOpenPictures) {
+            XpAssetIcon(R.drawable.ic_xp_menu_pictures, null, 18.dp)
+        }
+        PlaceRow("My Music", onOpenMusic) {
+            XpAssetIcon(R.drawable.ic_xp_menu_music, null, 18.dp)
+        }
+        PlaceRow("My Computer", onOpenComputer) {
+            XpAssetIcon(R.drawable.ic_xp_menu_computer, null, 18.dp)
+        }
+
+        PlaceSeparator()
+
+        PlaceRow("Control Panel", onOpenSettings) {
+            XpAssetIcon(R.drawable.ic_xp_menu_control_panel, null, 18.dp)
+        }
+        PlaceRow("Set Program Access and Defaults", onOpenDefaultApps) {
+            XpAssetIcon(R.drawable.ic_xp_menu_default_programs, null, 18.dp)
+        }
+        PlaceRow("Connect To", onOpenNetwork, trailingArrow = true) {
+            XpAssetIcon(R.drawable.ic_xp_menu_network, null, 18.dp)
+        }
+        PlaceRow("Printers and Faxes", onOpenPrinters) {
+            XpAssetIcon(R.drawable.ic_xp_menu_printers, null, 18.dp)
+        }
+
+        PlaceSeparator()
+
+        PlaceRow("Help and Support", onOpenAbout) {
+            XpAssetIcon(R.drawable.ic_xp_menu_help, null, 18.dp)
+        }
+        PlaceRow("Search", onSearch) {
+            XpAssetIcon(R.drawable.ic_xp_menu_search, null, 18.dp)
+        }
+        PlaceRow("Run…", onOpenRun) {
+            XpAssetIcon(R.drawable.ic_xp_menu_run, null, 18.dp)
+        }
+    }
+}
+
+@Composable
+private fun PlaceRow(
+    label: String,
+    onClick: () -> Unit,
+    trailingArrow: Boolean = false,
+    icon: @Composable () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 30.dp)
+            .background(if (pressed) Xp.highlight else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            icon()
+        }
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = label,
+            color = if (pressed) Color.White else Color(0xFF0A246A),
+            fontSize = 10.sp,
+            lineHeight = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailingArrow) {
+            ChevronGlyph(
+                modifier = Modifier.size(6.dp),
+                color = if (pressed) Color.White else Color(0xFF0A246A),
+                pointsRight = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaceSeparator() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 3.dp)
+            .height(1.dp)
+            .background(Color(0xFFB3C7E2))
+    )
 }
 
 /* --------------------------------------------------------------------- footer */
@@ -649,13 +859,13 @@ private fun HomeBanner(onClick: () -> Unit) {
                 )
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = "Set Luna as your home screen",
             color = Color(0xFF4A3000),
-            fontSize = 11.sp,
+            fontSize = 10.5.sp,
             fontWeight = FontWeight.Medium,
         )
         Spacer(Modifier.weight(1f))
@@ -665,14 +875,13 @@ private fun HomeBanner(onClick: () -> Unit) {
 
 @Composable
 private fun MenuFooter(
-    version: String,
-    onOpenSettings: () -> Unit,
-    onOpenAbout: () -> Unit,
+    onLogOff: () -> Unit,
+    onTurnOff: () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .height(40.dp)
             .background(
                 Brush.verticalGradient(
                     listOf(Color(0xFF3F8CF3), Color(0xFF1941A5))
@@ -680,39 +889,63 @@ private fun MenuFooter(
             )
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.End,
     ) {
-        FooterButton("Display", { m, c -> SlidersGlyph(m, c) }, onOpenSettings)
-        FooterButton("About", { m, c -> InfoGlyph(m, c) }, onOpenAbout)
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = "Luna $version",
-            color = Color(0xFFCFE0FF),
-            fontSize = 9.sp,
-            modifier = Modifier.clickable(onClick = onOpenAbout).padding(horizontal = 4.dp),
+        FooterAction(
+            label = "Log Off",
+            icon = {
+                XpAssetIcon(R.drawable.ic_xp_menu_logoff, null, 20.dp)
+            },
+            onClick = onLogOff,
+        )
+        Spacer(Modifier.width(5.dp))
+        FooterAction(
+            label = "Turn Off",
+            icon = {
+                XpAssetIcon(R.drawable.ic_xp_menu_power, null, 20.dp)
+            },
+            onClick = onTurnOff,
         )
     }
 }
 
 @Composable
-private fun FooterButton(
+private fun FooterIcon(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .size(20.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFFFA64B), Color(0xFFE86A00))
+                )
+            )
+            .border(1.dp, Color(0xFFA94A00), RoundedCornerShape(3.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun FooterAction(
     label: String,
-    icon: @Composable (Modifier, Color) -> Unit,
+    icon: @Composable () -> Unit,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Row(
         Modifier
-            .heightIn(min = 26.dp)
+            .heightIn(min = 28.dp)
             .clip(RoundedCornerShape(3.dp))
             .background(if (pressed) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 5.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        icon(Modifier, Color.White)
-        Text(label, color = Color.White, fontSize = 10.sp)
+        icon()
+        Text(label, color = Color.White, fontSize = 10.5.sp, maxLines = 1)
     }
 }

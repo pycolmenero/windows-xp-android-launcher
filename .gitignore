@@ -12,6 +12,9 @@ captures/
 # Local machine configuration
 local.properties
 
+# Large third-party reference pack; the app only packages the selected icons.
+icons/Windows XP High Resolution Icon Pack/
+
 # IDE / OS / editors
 .idea/
 *.iml

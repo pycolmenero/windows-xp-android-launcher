@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -15,10 +17,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,19 +47,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.pycol.luna.R
 import dev.pycol.luna.data.LunaSettings
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-val TASKBAR_HEIGHT = 40.dp
+val TASKBAR_HEIGHT = 43.dp
+private val TASKBAR_ROW_HEIGHT = 40.dp
 
 /* ------------------------------------------------------------------ taskbar */
 
@@ -63,7 +72,6 @@ val TASKBAR_HEIGHT = 40.dp
 fun Taskbar(
     menuOpen: Boolean,
     onStart: () -> Unit,
-    onDesktop: () -> Unit,
     onClockClick: () -> Unit,
     settings: LunaSettings,
     modifier: Modifier = Modifier,
@@ -78,10 +86,16 @@ fun Taskbar(
             )
             .navigationBarsPadding(),
     ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Color(0x55FFFFFF))
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(TASKBAR_HEIGHT),
+                .height(TASKBAR_ROW_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StartButton(pressed = menuOpen, onClick = onStart)
@@ -94,8 +108,6 @@ fun Taskbar(
                     .padding(vertical = 5.dp)
                     .background(Color(0x33000000))
             )
-
-            TaskbarButton(label = "Desktop", onClick = onDesktop)
 
             Spacer(Modifier.weight(1f))
 
@@ -125,50 +137,17 @@ fun Taskbar(
 
 @Composable
 private fun StartButton(pressed: Boolean, onClick: () -> Unit) {
-    Row(
+    Image(
+        painter = painterResource(R.drawable.ic_xp_start),
+        contentDescription = "start",
         modifier = Modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
-            .background(
-                Brush.verticalGradient(
-                    if (pressed) {
-                        listOf(Xp.startBottom, Xp.startMid, Xp.startTop)
-                    } else {
-                        listOf(Xp.startTop, Xp.startMid, Xp.startBottom)
-                    }
-                )
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        StartFlag()
-        Text(
-            text = "start",
-            color = Color.White,
-            fontSize = 17.sp,
-            fontStyle = FontStyle.Italic,
-            fontWeight = FontWeight.Bold,
-            style = TextStyle(
-                shadow = Shadow(Color(0x90000000), Offset(1f, 1f), blurRadius = 1f),
-            ),
-        )
-    }
-}
-
-/** Four-square approximation of the old flag, no trademark artwork. */
-@Composable
-private fun StartFlag() {
-    Canvas(Modifier.size(17.dp)) {
-        val w = size.width
-        val gap = w * 0.06f
-        val cell = (w - gap) / 2f
-        drawRect(Color(0xFFF35325), Offset(0f, 0f), Size(cell, cell))
-        drawRect(Color(0xFF81BC06), Offset(cell + gap, 0f), Size(cell, cell))
-        drawRect(Color(0xFF05A6F0), Offset(0f, cell + gap), Size(cell, cell))
-        drawRect(Color(0xFFFFBA08), Offset(cell + gap, cell + gap), Size(cell, cell))
-    }
+            .aspectRatio(484f / 162f)
+            .offset(y = if (pressed) 1.dp else 0.dp)
+            .graphicsLayer(alpha = if (pressed) 0.9f else 1f)
+            .clickable { onClick() },
+        contentScale = ContentScale.FillBounds,
+    )
 }
 
 @Composable
@@ -211,8 +190,6 @@ private fun TaskbarButton(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun Tray(settings: LunaSettings, onClockClick: () -> Unit) {
-    val battery = rememberBatteryState()
-
     Row(
         modifier = Modifier
             .fillMaxHeight()
@@ -221,11 +198,9 @@ private fun Tray(settings: LunaSettings, onClockClick: () -> Unit) {
                     listOf(Xp.clockTop, Xp.clockBottom)
                 )
             )
-            .padding(horizontal = 9.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        BatteryIndicator(level = battery.level, charging = battery.charging)
         Clock(use24Hour = settings.use24HourClock, onClick = onClockClick)
     }
 }
@@ -333,7 +308,7 @@ private fun Clock(use24Hour: Boolean, onClick: () -> Unit) {
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .clip(RoundedCornerShape(2.dp))
             .clickable(
@@ -341,28 +316,19 @@ private fun Clock(use24Hour: Boolean, onClick: () -> Unit) {
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 2.dp, vertical = 1.dp),
-        horizontalAlignment = Alignment.End,
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = time.first,
+            text = time,
             color = Color.White,
-            fontSize = 13.sp,
-            lineHeight = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
-        )
-        Text(
-            text = time.second,
-            color = Color(0xFFD7E6FF),
-            fontSize = 10.sp,
-            lineHeight = 11.sp,
         )
     }
 }
 
-private fun clockNow(use24Hour: Boolean): Pair<String, String> {
+private fun clockNow(use24Hour: Boolean): String {
     val now = LocalDateTime.now()
-    val time = now.format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm"))
-    val date = now.format(DateTimeFormatter.ofPattern("dd/MM/yy"))
-    return time to date
+    return now.format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm"))
 }

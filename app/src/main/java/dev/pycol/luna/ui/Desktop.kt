@@ -164,8 +164,8 @@ fun resolveDesktop(desktop: List<DeskItem>, apps: List<AppEntry>): List<Resolved
 
 private val DESKTOP_HINTS = listOf(
     "phone", "dialer", "messages", "sms", "camera", "browser", "chrome", "brave",
-    "firefox", "internet", "contacts", "calendar", "clock", "notes", "keep",
-    "files", "gallery", "photos", "music", "settings",
+    "firefox", "internet", "contacts", "calendar", "mail", "email", "clock", "notes",
+    "keep", "files", "gallery", "photos", "music", "settings",
 )
 
 /** First-run desktop: the handful of apps a person actually opens, XP-column order. */
@@ -190,7 +190,7 @@ fun defaultDesktop(apps: List<AppEntry>): List<DeskItem> {
         add(DeskTrash(0))
         add(DeskDocuments(1))
         add(DeskNetwork(2))
-        picked.take(12).forEachIndexed { index, app ->
+        picked.take(13).forEachIndexed { index, app ->
             add(DeskApp(app.packageName, app.className, slot = index + 3))
         }
     }
@@ -216,6 +216,11 @@ fun LauncherScreen(
     onOpenFiles: () -> Unit,
     onOpenDocuments: () -> Unit,
     onOpenNetwork: () -> Unit,
+    onOpenPictures: () -> Unit,
+    onOpenMusic: () -> Unit,
+    onOpenComputer: () -> Unit,
+    onOpenDefaultApps: () -> Unit,
+    onOpenPrinters: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val maxW = maxWidth
@@ -227,10 +232,34 @@ fun LauncherScreen(
         var contextMenu by remember { mutableStateOf<ContextMenuState?>(null) }
         var renameFolder by remember { mutableStateOf<DeskFolder?>(null) }
         var renameText by remember { mutableStateOf("") }
+        var runOpen by remember { mutableStateOf(false) }
+        var shutdownOpen by remember { mutableStateOf(false) }
+        var minesweeperOpen by remember { mutableStateOf(false) }
+        var showLoading by remember { mutableStateOf(true) }
 
-        val resolved = remember(desktop, apps) { resolveDesktop(desktop, apps) }
+        LaunchedEffect(appsLoaded, desktopLoaded) {
+            if (appsLoaded && desktopLoaded) {
+                delay(450)
+                showLoading = false
+            }
+        }
+        LaunchedEffect(Unit) {
+            delay(4000)
+            showLoading = false
+        }
+
+        // Optimistic copy so rapid rename + drag operations never write an older name back.
+        var workingDesktop by remember { mutableStateOf(desktop) }
+        LaunchedEffect(desktop) { workingDesktop = desktop }
+
+        fun updateDesktop(items: List<DeskItem>) {
+            workingDesktop = items
+            onDesktopChange(items)
+        }
+
+        val resolved = remember(workingDesktop, apps) { resolveDesktop(workingDesktop, apps) }
         val openFolder = openFolderId?.let { id ->
-            desktop.filterIsInstance<DeskFolder>().firstOrNull { it.id == id }
+            workingDesktop.filterIsInstance<DeskFolder>().firstOrNull { it.id == id }
         }
 
         val navBottom = WindowInsets.navigationBars
@@ -250,6 +279,9 @@ fun LauncherScreen(
             aboutOpen = false
             renameFolder = null
             contextMenu = null
+            runOpen = false
+            shutdownOpen = false
+            minesweeperOpen = false
         }
 
         fun launch(app: AppEntry) {
@@ -270,6 +302,31 @@ fun LauncherScreen(
         fun openNetwork() {
             closeOverlays()
             onOpenNetwork()
+        }
+
+        fun openPictures() {
+            closeOverlays()
+            onOpenPictures()
+        }
+
+        fun openMusic() {
+            closeOverlays()
+            onOpenMusic()
+        }
+
+        fun openComputer() {
+            closeOverlays()
+            onOpenComputer()
+        }
+
+        fun openDefaultApps() {
+            closeOverlays()
+            onOpenDefaultApps()
+        }
+
+        fun openPrinters() {
+            closeOverlays()
+            onOpenPrinters()
         }
 
         fun showContext(target: MenuTarget, anchor: Offset) {
@@ -294,13 +351,13 @@ fun LauncherScreen(
 
         fun performDrop(fromSlot: Int, toSlot: Int) {
             if (fromSlot == toSlot) return
-            val moving = desktop.firstOrNull { it.slot == fromSlot } ?: return
-            val target = desktop.firstOrNull { it.slot == toSlot }
+            val moving = workingDesktop.firstOrNull { it.slot == fromSlot } ?: return
+            val target = workingDesktop.firstOrNull { it.slot == toSlot }
 
             if (target == null) {
                 // Free placement in any empty grid cell.
-                onDesktopChange(
-                    desktop.map { if (it.key == moving.key) it.withSlot(toSlot) else it }
+                updateDesktop(
+                    workingDesktop.map { if (it.key == moving.key) it.withSlot(toSlot) else it }
                 )
                 return
             }
@@ -313,8 +370,9 @@ fun LauncherScreen(
                     apps = listOf(target, moving),
                     slot = toSlot,
                 )
-                onDesktopChange(
-                    desktop.filterNot { it.key == moving.key || it.key == target.key } + folder
+                updateDesktop(
+                    workingDesktop
+                        .filterNot { it.key == moving.key || it.key == target.key } + folder
                 )
                 openFolderId = folder.id
                 return
@@ -322,8 +380,8 @@ fun LauncherScreen(
 
             // App onto folder -> put it inside.
             if (moving is DeskApp && target is DeskFolder) {
-                onDesktopChange(
-                    desktop
+                updateDesktop(
+                    workingDesktop
                         .filterNot { it.key == moving.key }
                         .map {
                             if (it.key == target.key && target.apps.none { child -> child.key == moving.key }) {
@@ -338,8 +396,8 @@ fun LauncherScreen(
             }
 
             // Folders, the Recycle Bin and incompatible targets swap cells.
-            onDesktopChange(
-                desktop.map {
+            updateDesktop(
+                workingDesktop.map {
                     when (it.key) {
                         moving.key -> it.withSlot(toSlot)
                         target.key -> it.withSlot(fromSlot)
@@ -350,7 +408,7 @@ fun LauncherScreen(
         }
 
         fun firstFreeSlot(): Int {
-            val used = desktop.mapTo(mutableSetOf()) { it.slot }
+            val used = workingDesktop.mapTo(mutableSetOf()) { it.slot }
             var slot = 0
             while (slot in used) slot++
             return slot
@@ -363,8 +421,8 @@ fun LauncherScreen(
                 if (target.folderId != null) {
                     add(
                         MenuEntry("Remove from folder") {
-                            onDesktopChange(
-                                desktop.map { item ->
+                            updateDesktop(
+                                workingDesktop.map { item ->
                                     if (item is DeskFolder && item.id == target.folderId) {
                                         item.copy(apps = item.apps.filterNot { it.key == app.key })
                                     } else {
@@ -375,14 +433,14 @@ fun LauncherScreen(
                         }
                     )
                 } else {
-                    val pinned = isAppPinned(desktop, app.key)
+                    val pinned = isAppPinned(workingDesktop, app.key)
                     add(
                         MenuEntry(if (pinned) "Remove from desktop" else "Add to desktop") {
                             if (pinned) {
-                                onDesktopChange(withoutApp(desktop, app.key))
+                                updateDesktop(withoutApp(workingDesktop, app.key))
                             } else {
-                                onDesktopChange(
-                                    desktop + DeskApp(
+                                updateDesktop(
+                                    workingDesktop + DeskApp(
                                         app.packageName,
                                         app.className,
                                         slot = firstFreeSlot(),
@@ -413,7 +471,7 @@ fun LauncherScreen(
                     renameText = target.folder.name
                 },
                 MenuEntry("Remove from desktop", danger = true, dividerBefore = true) {
-                    onDesktopChange(desktop.filterNot { it.key == target.folder.key })
+                    updateDesktop(workingDesktop.filterNot { it.key == target.folder.key })
                     if (openFolderId == target.folder.id) openFolderId = null
                 },
             )
@@ -423,8 +481,8 @@ fun LauncherScreen(
                 if (folderId != null) {
                     add(
                         MenuEntry("Remove from folder") {
-                            onDesktopChange(
-                                desktop.map { item ->
+                            updateDesktop(
+                                workingDesktop.map { item ->
                                     if (item is DeskFolder && item.id == folderId) {
                                         item.copy(apps = item.apps.filterNot { it.packageName == target.packageName })
                                     } else {
@@ -437,8 +495,8 @@ fun LauncherScreen(
                 } else {
                     add(
                         MenuEntry("Remove from desktop") {
-                            onDesktopChange(
-                                desktop.filterNot {
+                            updateDesktop(
+                                workingDesktop.filterNot {
                                     it is DeskApp && it.packageName == target.packageName
                                 }
                             )
@@ -463,6 +521,9 @@ fun LauncherScreen(
 
         BackHandler {
             when {
+                shutdownOpen -> shutdownOpen = false
+                runOpen -> runOpen = false
+                minesweeperOpen -> minesweeperOpen = false
                 contextMenu != null -> contextMenu = null
                 renameFolder != null -> renameFolder = null
                 settingsOpen -> settingsOpen = false
@@ -504,13 +565,6 @@ fun LauncherScreen(
                     openFolderId = null
                 }
             },
-            onDesktop = {
-                menuOpen = false
-                settingsOpen = false
-                aboutOpen = false
-                openFolderId = null
-                contextMenu = null
-            },
             onClockClick = onOpenCalendar,
             settings = settings,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -525,7 +579,7 @@ fun LauncherScreen(
                     .imePadding()
                     .statusBarsPadding()
             ) {
-                val h = minOf(620.dp, maxHeight - 8.dp).coerceAtLeast(260.dp)
+                val h = minOf(520.dp, maxHeight - 8.dp).coerceAtLeast(300.dp)
                 StartMenu(
                     apps = apps,
                     favorites = resolved,
@@ -547,6 +601,26 @@ fun LauncherScreen(
                     onOpenAbout = {
                         menuOpen = false
                         aboutOpen = true
+                    },
+                    onOpenPictures = ::openPictures,
+                    onOpenMusic = ::openMusic,
+                    onOpenComputer = ::openComputer,
+                    onOpenDefaultApps = ::openDefaultApps,
+                    onOpenPrinters = ::openPrinters,
+                    onOpenRun = {
+                        menuOpen = false
+                        runOpen = true
+                    },
+                    onLogOff = {
+                        menuOpen = false
+                    },
+                    onTurnOff = {
+                        menuOpen = false
+                        shutdownOpen = true
+                    },
+                    onOpenMinesweeper = {
+                        menuOpen = false
+                        minesweeperOpen = true
                     },
                 )
             }
@@ -580,7 +654,7 @@ fun LauncherScreen(
                 current = settings,
                 onApply = onSettingsChange,
                 onClose = { settingsOpen = false },
-                onResetDesktop = { onDesktopChange(defaultDesktop(apps)) },
+                onResetDesktop = { updateDesktop(defaultDesktop(apps)) },
                 modifier = Modifier
                     .align(Alignment.Center)
                     .width(minOf(370.dp, maxW - 18.dp)),
@@ -607,8 +681,8 @@ fun LauncherScreen(
                     val folder = renameFolder
                     if (folder != null) {
                         val name = renameText.trim().ifBlank { "Folder" }
-                        onDesktopChange(
-                            desktop.map {
+                        updateDesktop(
+                            workingDesktop.map {
                                 if (it is DeskFolder && it.id == folder.id) it.copy(name = name) else it
                             }
                         )
@@ -622,6 +696,44 @@ fun LauncherScreen(
             )
         }
 
+        if (runOpen) {
+            Scrim(dim = Color(0x50000000)) { runOpen = false }
+            RunWindow(
+                onSubmit = { input ->
+                    val needle = input.trim()
+                    val match = if (needle.isEmpty()) {
+                        null
+                    } else {
+                        apps.firstOrNull {
+                            it.label.contains(needle, ignoreCase = true) ||
+                                it.packageName.contains(needle, ignoreCase = true)
+                        }
+                    }
+                    if (match != null) {
+                        launch(match)
+                        true
+                    } else {
+                        false
+                    }
+                },
+                onClose = { runOpen = false },
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .width(minOf(360.dp, maxW - 20.dp))
+                    .imePadding(),
+            )
+        }
+
+        if (minesweeperOpen) {
+            Scrim(dim = Color(0x60000000)) { minesweeperOpen = false }
+            MinesweeperWindow(
+                onClose = { minesweeperOpen = false },
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .width(minOf(320.dp, maxW - 20.dp)),
+            )
+        }
+
         contextMenu?.let { state ->
             XpContextMenu(
                 anchor = state.anchor,
@@ -629,10 +741,83 @@ fun LauncherScreen(
                 onDismiss = { contextMenu = null },
             )
         }
+
+        if (shutdownOpen) {
+            ShutdownScreen(onDismiss = { shutdownOpen = false })
+        }
+
+        if (showLoading) {
+            LoadingScreen()
+        }
     }
 }
 
 private data class ContextMenuState(val target: MenuTarget, val anchor: Offset)
+
+@Composable
+private fun LoadingScreen() {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.loading_xp),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+        )
+    }
+}
+
+@Composable
+private fun ShutdownScreen(onDismiss: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(32.dp),
+        ) {
+            Text(
+                text = "It is now safe to turn off",
+                color = Color(0xFFFFB24D),
+                fontSize = 19.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = "your phone.",
+                color = Color(0xFFFFB24D),
+                fontSize = 19.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(22.dp))
+            Text(
+                text = "Tap anywhere to return to Luna.",
+                color = Color(0x99FFB24D),
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
 
 /* ----------------------------------------------------------------- wallpaper */
 
