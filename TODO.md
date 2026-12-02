@@ -15,6 +15,7 @@
     (real XP assets for bin, folder, Control Panel, camera, contacts, IE and Messenger)
 [x] create My Documents (opens Files) and Internet Connection (opens Wi-Fi/data settings)
 [x] re-brand WhatsApp as "Windows Messenger" with the provided icon
+    (now uses the high-resolution "MSN Messenger.png" from the XP icon pack)
 [x] create public repo and push
     (pushed to pycolmenero/windows-xp-android-launcher; owner will make it private later)
 [x] update new internet-explorer and camera icons, and add mail (proton mail)

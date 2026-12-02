@@ -175,7 +175,8 @@ XP/
 - **Brave → Internet Explorer:** every `com.brave.browser` entry is labelled
   "Internet Explorer" and uses the user-supplied XP IE icon. Display-only rebrand.
 - **WhatsApp → Windows Messenger:** every `com.whatsapp` entry is labelled
-  "Windows Messenger" and uses the user-supplied Windows Messenger icon. Display-only.
+  "Windows Messenger" and uses the `MSN Messenger.png` artwork from the high-resolution
+  XP icon pack (`ic_xp_messenger`). Display-only.
 - **Proton Mail → Mail:** every `ch.protonmail.android` entry is labelled "Mail" and uses
   the supplied XP mail icon. Display-only.
 - **Camera / Contacts:** apps whose launcher label is exactly "Camera" or "Contacts" get
