@@ -8,8 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +50,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -60,11 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -80,7 +74,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import dev.pycol.luna.AppEntry
 import dev.pycol.luna.R
 import dev.pycol.luna.data.DeskApp
@@ -197,6 +190,10 @@ fun defaultDesktop(apps: List<AppEntry>): List<DeskItem> {
     }
 }
 
+/** Keeps the free-form slot data compact in its existing visual order. */
+fun compactDesktop(items: List<DeskItem>): List<DeskItem> =
+    items.sortedBy { it.slot }.mapIndexed { index, item -> item.withSlot(index) }
+
 /* ------------------------------------------------------------------ launcher */
 
 @Composable
@@ -234,6 +231,7 @@ fun LauncherScreen(
         var renameFolder by remember { mutableStateOf<DeskFolder?>(null) }
         var renameText by remember { mutableStateOf("") }
         var folderPickerApp by remember { mutableStateOf<AppEntry?>(null) }
+        var folderAddAppsId by remember { mutableStateOf<String?>(null) }
         var runOpen by remember { mutableStateOf(false) }
         var shutdownOpen by remember { mutableStateOf(false) }
         var minesweeperOpen by remember { mutableStateOf(false) }
@@ -250,13 +248,14 @@ fun LauncherScreen(
             showLoading = false
         }
 
-        // Optimistic copy so rapid rename + drag operations never write an older name back.
+        // Optimistic copy so a rename cannot write an older desktop snapshot back.
         var workingDesktop by remember { mutableStateOf(desktop) }
         LaunchedEffect(desktop) { workingDesktop = desktop }
 
         fun updateDesktop(items: List<DeskItem>) {
-            workingDesktop = items
-            onDesktopChange(items)
+            val compacted = compactDesktop(items)
+            workingDesktop = compacted
+            onDesktopChange(compacted)
         }
 
         val resolved = remember(workingDesktop, apps) { resolveDesktop(workingDesktop, apps) }
@@ -282,6 +281,7 @@ fun LauncherScreen(
             renameFolder = null
             contextMenu = null
             folderPickerApp = null
+            folderAddAppsId = null
             runOpen = false
             shutdownOpen = false
             minesweeperOpen = false
@@ -350,56 +350,6 @@ fun LauncherScreen(
             }
             lifecycleOwner.lifecycle.addObserver(observer)
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-        }
-
-        fun performDrop(fromSlot: Int, toSlot: Int) {
-            if (fromSlot == toSlot) return
-            val moving = workingDesktop.firstOrNull { it.slot == fromSlot } ?: return
-            val target = workingDesktop.firstOrNull { it.slot == toSlot }
-
-            if (target == null) {
-                // Free placement in any empty grid cell.
-                updateDesktop(
-                    workingDesktop.map { if (it.key == moving.key) it.withSlot(toSlot) else it }
-                )
-                return
-            }
-
-            // App onto app -> new folder at the target cell.
-            if (moving is DeskApp && target is DeskApp) {
-                val folder = DeskFolder(
-                    id = UUID.randomUUID().toString(),
-                    name = "New Folder",
-                    apps = listOf(target, moving),
-                    slot = toSlot,
-                )
-                updateDesktop(
-                    workingDesktop
-                        .filterNot { it.key == moving.key || it.key == target.key } + folder
-                )
-                openFolderId = folder.id
-                return
-            }
-
-            // App onto folder -> put it inside.
-            if (moving is DeskApp && target is DeskFolder) {
-                updateDesktop(
-                    workingDesktop
-                        .filterNot { it.key == moving.key }
-                        .map {
-                            if (it.key == target.key && target.apps.none { child -> child.key == moving.key }) {
-                                target.copy(apps = target.apps + moving)
-                            } else {
-                                it
-                            }
-                        }
-                )
-                openFolderId = target.id
-                return
-            }
-
-            // Folders, the Recycle Bin and other specials only move to empty cells.
-            // We deliberately do not swap occupied cells: that made one drag move two icons.
         }
 
         fun firstFreeSlot(): Int {
@@ -527,6 +477,7 @@ fun LauncherScreen(
                 runOpen -> runOpen = false
                 minesweeperOpen -> minesweeperOpen = false
                 folderPickerApp != null -> folderPickerApp = null
+                folderAddAppsId != null -> folderAddAppsId = null
                 contextMenu != null -> contextMenu = null
                 renameFolder != null -> renameFolder = null
                 settingsOpen -> settingsOpen = false
@@ -549,7 +500,6 @@ fun LauncherScreen(
             onOpenDocuments = ::openDocuments,
             onOpenNetwork = ::openNetwork,
             onContext = ::showContext,
-            onDrop = ::performDrop,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
@@ -639,6 +589,7 @@ fun LauncherScreen(
                 onContext = { app, anchor ->
                     showContext(MenuTarget.App(app, folderId = openFolder.id), anchor)
                 },
+                onAddApps = { folderAddAppsId = openFolder.id },
                 onRename = {
                     renameFolder = it
                     renameText = it.name
@@ -736,6 +687,40 @@ fun LauncherScreen(
                     .align(Alignment.Center)
                     .width(minOf(320.dp, maxW - 24.dp)),
             )
+        }
+
+        folderAddAppsId?.let { id ->
+            val folder = workingDesktop.filterIsInstance<DeskFolder>().firstOrNull { it.id == id }
+            if (folder != null) {
+                Scrim(dim = Color(0x50000000)) { folderAddAppsId = null }
+                val present = folder.apps.mapTo(mutableSetOf()) { it.key }
+                FolderAddAppsWindow(
+                    folderName = folder.name,
+                    apps = apps.filter { it.key !in present },
+                    onAdd = { picked ->
+                        val pickedKeys = picked.mapTo(mutableSetOf()) { it.key }
+                        updateDesktop(
+                            workingDesktop.mapNotNull { item ->
+                                when {
+                                    item is DeskFolder && item.id == folder.id ->
+                                        item.copy(
+                                            apps = item.apps + picked.map {
+                                                DeskApp(it.packageName, it.className)
+                                            },
+                                        )
+                                    item is DeskApp && item.key in pickedKeys -> null
+                                    else -> item
+                                }
+                            }
+                        )
+                        folderAddAppsId = null
+                    },
+                    onClose = { folderAddAppsId = null },
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .width(minOf(320.dp, maxW - 24.dp)),
+                )
+            }
         }
 
         if (runOpen) {
@@ -941,7 +926,6 @@ private fun DesktopBoard(
     onOpenDocuments: () -> Unit,
     onOpenNetwork: () -> Unit,
     onContext: (MenuTarget, Offset) -> Unit,
-    onDrop: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
@@ -1007,7 +991,6 @@ private fun DesktopBoard(
                     onOpenDocuments = onOpenDocuments,
                     onOpenNetwork = onOpenNetwork,
                     onContext = onContext,
-                    onDrop = onDrop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -1056,19 +1039,13 @@ private fun DesktopPage(
     onOpenDocuments: () -> Unit,
     onOpenNetwork: () -> Unit,
     onContext: (MenuTarget, Offset) -> Unit,
-    onDrop: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val pageItems = remember(items, pageStart, rows, columns) {
         items.filter { it.item.slot in pageStart until pageStart + rows * columns }
     }
-    var pageOrigin by remember { mutableStateOf(Offset.Zero) }
-    var dragSlot by remember { mutableStateOf<Int?>(null) }
-    var dragOrigin by remember { mutableStateOf(Offset.Zero) }
-    var dragDelta by remember { mutableStateOf(Offset.Zero) }
-    var hoverCell by remember { mutableStateOf<Int?>(null) }
 
-    BoxWithConstraints(modifier.onGloballyPositioned { pageOrigin = it.boundsInRoot().topLeft }) {
+    BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val cellW = maxWidth / columns
         val cellH = cellHeight
@@ -1079,12 +1056,6 @@ private fun DesktopPage(
             val col = index / rows
             val row = index % rows
             return Offset(col * cellWPx, row * cellHPx)
-        }
-
-        fun cellAt(position: Offset): Int {
-            val col = (position.x / cellWPx).toInt().coerceIn(0, columns - 1)
-            val row = (position.y / cellHPx).toInt().coerceIn(0, rows - 1)
-            return col * rows + row
         }
 
         fun openResolved(resolved: ResolvedDesk) {
@@ -1099,97 +1070,20 @@ private fun DesktopPage(
         }
 
         Box(Modifier.fillMaxSize()) {
-            val draggedCell = dragSlot?.let { it - pageStart }
-            hoverCell?.takeIf { it != draggedCell }?.let { hover ->
-                val topLeft = cellOffset(hover)
-                Box(
-                    Modifier
-                        .offset {
-                            IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt())
-                        }
-                        .size(cellW, cellH)
-                        .padding(5.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                )
-            }
-
             pageItems.forEach { resolved ->
                 val slot = resolved.item.slot
                 val cell = (slot - pageStart).coerceIn(0, rows * columns - 1)
                 val topLeft = cellOffset(cell)
-                val lifted = dragSlot == slot
                 key(resolved.item.key) {
                     DesktopCell(
                         resolved = resolved,
                         iconPx = iconPx,
                         showLabels = showLabels,
                         onTap = { openResolved(resolved) },
-                        onLift = {
-                            dragSlot = slot
-                            dragOrigin = topLeft
-                            dragDelta = Offset.Zero
-                            hoverCell = cell
-                        },
-                        onDrag = { delta ->
-                            dragDelta += delta
-                            val center = dragOrigin + dragDelta + Offset(cellWPx / 2f, cellHPx * 0.42f)
-                            hoverCell = cellAt(center)
-                        },
-                        onRelease = { committed ->
-                            val hover = hoverCell
-                            val toSlot = hover?.let { pageStart + it }
-                            if (
-                                committed &&
-                                toSlot != null &&
-                                toSlot != slot
-                            ) {
-                                onDrop(slot, toSlot)
-                            } else {
-                                onContext(
-                                    menuTarget(resolved),
-                                    pageOrigin + topLeft + Offset(cellWPx * 0.38f, cellHPx * 0.22f),
-                                )
-                            }
-                            dragSlot = null
-                            hoverCell = null
-                        },
-                        onCancel = {
-                            dragSlot = null
-                            hoverCell = null
-                        },
+                        onLongPress = { anchor -> onContext(menuTarget(resolved), anchor) },
                         modifier = Modifier
                             .offset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
-                            .size(cellW, cellH)
-                            .zIndex(if (lifted) 1f else 0f)
-                            .alpha(if (lifted) 0.25f else 1f),
-                    )
-                }
-            }
-
-            val ghostSlot = dragSlot
-            if (ghostSlot != null) {
-                pageItems.firstOrNull { it.item.slot == ghostSlot }?.let { resolved ->
-                    DesktopCell(
-                        resolved = resolved,
-                        iconPx = iconPx,
-                        showLabels = showLabels,
-                        onTap = null,
-                        modifier = Modifier
-                            .offset {
-                                IntOffset(
-                                    (dragOrigin.x + dragDelta.x).roundToInt(),
-                                    (dragOrigin.y + dragDelta.y).roundToInt(),
-                                )
-                            }
-                            .size(cellW, cellH)
-                            .zIndex(20f)
-                            .graphicsLayer(
-                                scaleX = 1.06f,
-                                scaleY = 1.06f,
-                                shadowElevation = with(density) { 10.dp.toPx() },
-                            )
-                            .alpha(0.94f),
+                            .size(cellW, cellH),
                     )
                 }
             }
@@ -1202,92 +1096,37 @@ private fun DesktopCell(
     resolved: ResolvedDesk,
     iconPx: Float,
     showLabels: Boolean,
-    onTap: (() -> Unit)?,
+    onTap: () -> Unit,
+    onLongPress: (Offset) -> Unit,
     modifier: Modifier = Modifier,
-    onLift: (() -> Unit)? = null,
-    onDrag: ((Offset) -> Unit)? = null,
-    onRelease: ((Boolean) -> Unit)? = null,
-    onCancel: (() -> Unit)? = null,
 ) {
     val iconDp = with(LocalDensity.current) { iconPx.toDp() }
-    var down by remember { mutableStateOf(false) }
-    var canLift by remember { mutableStateOf(true) }
-    var pressId by remember { mutableStateOf(0) }
-    var lifted by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
+    var topLeft by remember { mutableStateOf(Offset.Zero) }
     val haptic = LocalHapticFeedback.current
-    val longPressMillis = androidx.compose.ui.platform.LocalViewConfiguration.current
-        .longPressTimeoutMillis
-
-    LaunchedEffect(pressId) {
-        if (pressId > 0) {
-            delay(longPressMillis)
-            if (down && canLift) {
-                lifted = true
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onLift?.invoke()
-            }
-        }
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            if (lifted) onCancel?.invoke()
-        }
-    }
-
-    val gestureModifier = if (onTap != null) {
-        Modifier.pointerInput(resolved.item.key) {
-            awaitEachGesture {
-                val downChange = awaitFirstDown(requireUnconsumed = false)
-                downChange.consume()
-                lifted = false
-                down = true
-                canLift = true
-                pressId++
-                var total = Offset.Zero
-                var handled = false
-                var moved = false
-                try {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == downChange.id } ?: break
-                        if (change.changedToUpIgnoreConsumed()) {
-                            change.consume()
-                            handled = true
-                            if (lifted) {
-                                onRelease?.invoke(total.getDistance() > 8.dp.toPx())
-                            } else if (!moved) {
-                                onTap.invoke()
-                            }
-                            break
-                        }
-                        val delta = change.positionChange()
-                        total += delta
-                        // Own the gesture from the start; the pager must not steal an icon touch.
-                        change.consume()
-                        if (!lifted && total.getDistance() > viewConfiguration.touchSlop) {
-                            moved = true
-                            canLift = false
-                        }
-                        if (lifted && delta != Offset.Zero) {
-                            onDrag?.invoke(delta)
-                        }
-                    }
-                } finally {
-                    down = false
-                    canLift = false
-                    val wasLifted = lifted
-                    lifted = false
-                    if (wasLifted && !handled) onCancel?.invoke()
-                }
-            }
-        }
-    } else {
-        Modifier
-    }
 
     Column(
         modifier = modifier
-            .then(gestureModifier)
+            .onGloballyPositioned { topLeft = it.boundsInRoot().topLeft }
+            .pointerInput(resolved.item.key) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            pressed = false
+                        }
+                    },
+                    onTap = { onTap() },
+                    onLongPress = { offset ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongPress(topLeft + offset)
+                    },
+                )
+            }
+            .clip(RoundedCornerShape(5.dp))
+            .background(if (pressed) Color.White.copy(alpha = 0.15f) else Color.Transparent)
             .padding(horizontal = 2.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = if (showLabels) Arrangement.Top else Arrangement.Center,
@@ -1400,6 +1239,7 @@ private fun FolderWindow(
     onLaunch: (AppEntry) -> Unit,
     onContext: (AppEntry, Offset) -> Unit,
     onRename: (DeskFolder) -> Unit,
+    onAddApps: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1412,6 +1252,19 @@ private fun FolderWindow(
         modifier = modifier,
         titleIcon = { FolderOpenIcon(16.dp) },
         titleActions = {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(3.dp))
+                    .clickable { onAddApps() }
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "Add apps",
+                    color = Color.White.copy(alpha = 0.92f),
+                    fontSize = 9.sp,
+                )
+            }
+            Spacer(Modifier.width(4.dp))
             Box(
                 Modifier
                     .clip(RoundedCornerShape(3.dp))

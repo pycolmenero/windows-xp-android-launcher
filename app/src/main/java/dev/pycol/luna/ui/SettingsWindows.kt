@@ -652,3 +652,123 @@ fun FolderPickerWindow(
         }
     }
 }
+
+/* --------------------------------------------------------------- add to folder */
+
+@Composable
+fun FolderAddAppsWindow(
+    folderName: String,
+    apps: List<AppEntry>,
+    onAdd: (List<AppEntry>) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    XpWindow(
+        title = "Add to Folder",
+        onClose = onClose,
+        modifier = modifier,
+        bodyColor = Xp.windowBody,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text(
+                text = "Select apps to add to \u201c$folderName\u201d:",
+                color = Xp.windowText,
+                fontSize = 11.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+
+            if (apps.isEmpty()) {
+                Text(
+                    text = "Every app is already in this folder.",
+                    color = Color(0xFF5B5B5B),
+                    fontSize = 10.sp,
+                )
+            } else {
+                LazyColumn(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 248.dp)
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFF7F9DB9)),
+                ) {
+                    items(apps, key = { it.key }) { app ->
+                        val checked = app.key in selected
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 38.dp)
+                                .clickable {
+                                    selected = if (checked) {
+                                        selected - app.key
+                                    } else {
+                                        selected + app.key
+                                    }
+                                }
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(14.dp)
+                                    .background(if (checked) Xp.highlight else Color.White)
+                                    .border(1.dp, Color(0xFF7F9DB9)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (checked) {
+                                    Text(
+                                        text = "\u2713",
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        lineHeight = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Image(
+                                bitmap = app.icon,
+                                contentDescription = app.label,
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                text = app.label,
+                                color = Xp.windowText,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${selected.size} selected",
+                    color = Color(0xFF5B5B5B),
+                    fontSize = 9.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    XpButton(
+                        text = "Add",
+                        primary = true,
+                        enabled = selected.isNotEmpty(),
+                        onClick = {
+                            onAdd(apps.filter { it.key in selected })
+                        },
+                    )
+                    XpButton("Cancel", onClick = onClose)
+                }
+            }
+        }
+    }
+}

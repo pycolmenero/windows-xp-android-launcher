@@ -30,9 +30,9 @@ Decision: **build our own, from scratch, XP-shaped.** The long-term goal is
 telemetry. Widgets are explicitly **out of scope**.
 
 Current milestone (0.3.0): XP desktop + classic Bliss wallpaper → XP boot/loading screen on
-cold start → taskbar with the supplied Start-button image and time-only tray → a two-column
+cold start → taskbar with the supplied Start-button image and time+date tray → a two-column
 XP Start panel with user header, pinned Internet/E-mail, Places, All Programs and
-Log Off/Turn Off → persistent pins, folders, free grid placement, custom wallpapers,
+Log Off/Turn Off → persistent pins, folders, fixed compacted icon grid, custom wallpapers,
 Recycle Bin/Documents/Network shortcuts, Control Panel / Internet Explorer / Windows
 Messenger / Mail rebrands, and a playable Minesweeper.
 
@@ -139,8 +139,8 @@ XP/
         │   └── ui/
         │       ├── Chrome.kt        # XP colors, Luna mark, folder/trash icons, windows,
         │       │                    #   buttons, checkboxes, context menus, glyphs
-        │       ├── Desktop.kt       # wallpaper, slot-based grid, drag & drop,
-        │       │                    #   folders, Recycle Bin, overlays, custom image loader
+        │       ├── Desktop.kt       # wallpaper, fixed slot grid, folders,
+        │       │                    #   Recycle Bin, overlays, custom image loader
         │       ├── Minesweeper.kt   # playable 9x9 XP Minesweeper window
         │       ├── SettingsWindows.kt # Display Properties, About, Rename, Run dialogs
         │       ├── StartMenu.kt     # Favorites/All programs, search, footer
@@ -232,26 +232,26 @@ XP/
     pages when slots exceed `columns * rows`.
   - Column-major cell mapping: `cell = slot - page*capacity`, `column = cell / rows`,
     `row = cell % rows`.
-  - Page count comes from the highest occupied slot, so gaps and free placement are stable.
+  - Page count comes from the highest occupied slot; slots are re-compacted in visual order
+    after every pin, folder or removal change, so the grid stays gapless.
+  - The layout is **fixed-order**; icons are not draggable (see Gestures).
   - First-run layout is Recycle Bin + My Documents + Internet Connection + 12 curated apps,
     slots 0…14.
 - **Gestures**:
   - Tap = launch/open folder/Recycle Bin/Documents/Network.
-  - Long-press without moving = XP context menu.
-  - Long-press + move = drag ghost with haptics and hover cell.
-  - Drop on an **empty cell** = move the item there (free grid placement, real gap).
-  - Drop an app on an app = create a folder at the target cell and open it.
-  - Drop an app on a folder = put it inside and open the folder.
-  - Occupied cells no longer swap (that made one drag move two icons); folders/specials
-    move only to empty cells. Drop on empty space to reposition.
-  - Every icon touch is owned by the icon (the pager no longer steals it), cells are keyed by
-    item, and the long-press timer is re-armed per press — repeated drags are reliable.
-- Context menu **Move to folder…** lets any app be filed into a folder (or a new folder)
-  without relying on drag at all.
-  - Dragging works within the visible page; page-edge auto-flip is not implemented.
+  - Long-press = XP context menu.
+  - Icons are deliberately **not draggable**. Free drag was removed after repeated-drag
+    reliability problems; the desktop keeps a stable, compacted order instead.
+  - Horizontal page swipes are started on empty wallpaper; an icon touch stays with the
+    icon and never half-turns into a page swipe.
+- Context menu **Move to folder…** files a desktop app into an existing folder, or creates
+  a new folder around it. This is the reliable replacement for dragging apps together.
+- The folder window title bar has **Add apps**, a multi-select list that adds apps straight
+  into that folder (including apps that were only in All Programs).
 - Context menus (desktop, folder, Start menu):
   - Open
   - Add to desktop / Remove from desktop (new pins fill the first free slot)
+  - Move to folder… (desktop apps)
   - Remove from folder
   - App info
   - Uninstall… for non-system apps (Android confirmation)
@@ -259,9 +259,10 @@ XP/
 - **Recycle Bin / My Documents / Internet Connection**: special top-left-style items with
   the user-supplied XP paperbin, documents and network icons. Bin opens Files; My Documents
   opens Files; Internet Connection opens Wi-Fi/data settings.
-- **Folders**: XP white window with blue title bar, red close, Rename, 4-column app grid.
-  Folder shortcuts use the supplied closed-folder icon; the folder window title uses the
-  supplied open-folder icon. Long-press removes an app from the folder.
+- **Folders**: XP white window with blue title bar, red close, **Add apps**, Rename,
+  4-column app grid. Folder shortcuts use the supplied closed-folder icon; the folder window
+  title uses the supplied open-folder icon. Long-press an app inside to remove it from the
+  folder or open app info.
 - **Overlays**: Start menu, folder, Display Properties, About, Rename dialog, context menu.
   One BackHandler closes them in priority order. An `ON_RESUME` observer closes transient
   overlays (menu/folder/rename/about/context) but deliberately **keeps Display Properties
@@ -327,41 +328,41 @@ On-device (0.2.0 build):
 - Full 93-activity app list after adding `<queries>`.
 - Start menu Favorites/All programs/search; launch by tap and keyboard Go.
 - Long-press context menus; pin/unpin ACCIONA; app info/uninstall entries visible.
-- Drag Camera onto Files → new folder; folder window; rename to Media; remove Camera from
-  folder; launch app from folder.
+- Folder window; rename to Media; remove an app from the folder; launch app from folder.
 - Display Properties: Large icons + hidden labels applied; then Normal + labels restored;
   DataStore values confirmed (`BLISS`, `NORMAL`).
 - About window, Back handling, battery/clock, 12-icon column-major layout.
 - Custom wallpaper code path compiles/lints; not yet exercised on-device in 0.3.0.
 
-Static checks for the Start-panel/Minesweeper batch:
+Static checks for the current batch:
 - `assembleDebug` + `lintDebug` pass.
 - New Start panel compiles: featured Internet/E-mail, Places rows, All Programs switch,
   Log Off/Turn Off, hidden search revealed by the Places Search button.
 - Minesweeper compiles (9x9/10 mines, first-click-safe, flags, timer, win/loss states).
 - Mail rebrand and the refreshed camera/IE assets are packaged.
-- Folder rename/drag race fixed by keeping an optimistic `workingDesktop` copy. Repeated
-  drags use keyed cells + a press-generation timer; occupied-cell swaps were removed.
+- Desktop drag was **removed**: cells now only handle tap and long-press, so there is no
+  drag state to get stuck. Pins are compacted into a stable order after each change.
+- Folder filing is available from **Move to folder…** (desktop app context menu) and
+  **Add apps** (folder title bar) with a multi-select picker.
 - **Not yet visually verified on-device:** the new two-column Start panel, taskbar
-  time+date tray, Minesweeper, and the folder rename+drag flow. Press Home when free and
-  compare against the reference; the APK is installed.
+  time+date tray, Minesweeper, and the no-drag folder flow. The APK is installed; wake the
+  phone and check when convenient.
 
 ---
 
 ## 7. Immediate next steps
 
-1. **Bring 0.3.0 to the foreground when the owner is free** (avoid Home/Back/call key
-   injection while they are on a call). Then verify:
+1. **Bring the current build to the foreground when the owner is free** (avoid Home/Back/call
+   key injection while they are on a call). Then verify:
    - Recycle Bin is first top-left and opens Files.
-   - Drag an icon into an empty cell; it stays there with a gap.
-   - Drag another icon onto an occupied cell to swap; app→app still makes a folder.
-   - Settings app appears as Control Panel with the custom icon.
+   - Long-pressing an icon opens its context menu and tapping still launches it.
+   - **Move to folder…** files an app into a folder; **Add apps** in that folder window adds
+     another app; both survive closing and reopening Luna.
+   - Settings app appears as Settings; the Places button is Control Panel.
    - Tapping the clock opens Proton Calendar.
    - Display Properties → choose a custom image, return, Apply.
    - Existing Media folder and pins survived the slot migration.
-2. **Cross-page drag**: auto-flip pages near the edges, or a "move to page" menu. Current
-   free placement is within the visible page.
-3. **Recycle Bin semantics**: real trash directory/empty-bin confirm, maybe long-press
+2. **Recycle Bin semantics**: real trash directory/empty-bin confirm, maybe long-press
    "Empty Recycle Bin"; today it only opens Files.
 4. **Custom wallpaper persistence hardening**: copy the picked image bytes into app storage
    instead of relying only on the content URI grant; add an EXIF orientation note/fallback.
@@ -374,10 +375,10 @@ Static checks for the Start-panel/Minesweeper batch:
    icon packs.
 8. **Robustness**: prune missing pins after a stable app load; DataStore migration version;
    work-profile support; icon cache.
-9. **Tests**: pure JVM JSON/slot round-trip + drop transformations; instrumentation for
-   drag/drop and Back priority.
+9. **Tests**: pure JVM JSON/slot round-trip + folder-picker transformations; instrumentation
+   for tap/long-press and Back priority.
 10. **Clippy quick notes** (TODO #6), if desired.
-10. **Distribution prep**: decide package rename, signing, Play policy (`<queries>` is safe;
+11. **Distribution prep**: decide package rename, signing, Play policy (`<queries>` is safe;
     never add `QUERY_ALL_PACKAGES`), and replace the copyrighted Bliss wallpaper before
     publishing.
 
@@ -439,10 +440,14 @@ Update" joke entry — tone/personality inspiration for Luna.
 - `android:windowSoftInputMode="adjustNothing"` is deliberate; do not switch back to
   `adjustResize` without retesting the grid and overlays.
 - Desktop slots are global grid indices. Changing icon size changes rows/capacity and can
-  re-flow items across pages; empty cells are intentional.
-- Drag cells are keyed by item key and long-press timers key on a press counter, so moving an
-  icon repeatedly should not leave a stuck `down`/`lifted` state. If a drag ever sticks,
-  reopen the launcher before debugging further.
+  re-flow items across pages. The list is compacted into visual order after every change;
+  empty cells are no longer a supported state.
+- **Desktop dragging is intentionally removed.** Do not reintroduce free-drag without a
+  fundamentally different gesture model; the old implementation caused stuck, missed and
+  double icon moves. Icons only respond to tap and long-press.
+- **Folder filing:** desktop app long-press → **Move to folder…**, or open a folder and use
+  **Add apps** in its title bar. Adding an app this way removes its top-level desktop icon;
+  apps already inside another folder are not touched.
 - The Recycle Bin, My Documents and Internet Connection are special items and cannot be
   removed. Bin/Documents open Files; Network opens Wi-Fi/data settings. Do not claim real
   trash/delete behavior yet.
@@ -460,11 +465,6 @@ Update" joke entry — tone/personality inspiration for Luna.
 - The startup boot screen and Start button image are user-supplied Microsoft artwork too.
 - Minesweeper is launched from the fixed Start-panel row. It is a Luna overlay, not a
   separate Android app; it has no desktop shortcut yet.
-- Cross-page dragging is not implemented. Dragging is limited to the current page.
-- Occupied cells intentionally do **not** swap; dropping on an occupied app creates a folder,
-  dropping on a folder files into it, and everything else needs an empty cell. This avoids
-  surprising two-icon moves.
-- The context menu's **Move to folder…** is the reliable fallback for filing apps.
 - Folder contents are top-level `DeskApp` references (no nested folders). Removing an app
   from a folder unpins it. Empty folders are kept on purpose.
 - Missing pinned apps show a "?" placeholder until the component returns; no destructive

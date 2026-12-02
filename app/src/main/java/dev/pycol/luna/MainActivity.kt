@@ -32,6 +32,7 @@ import dev.pycol.luna.data.LunaSettings
 import dev.pycol.luna.data.LunaStore
 import dev.pycol.luna.data.withSlot
 import dev.pycol.luna.ui.LauncherScreen
+import dev.pycol.luna.ui.compactDesktop
 import dev.pycol.luna.ui.defaultDesktop
 import kotlinx.coroutines.launch
 
@@ -146,6 +147,12 @@ class MainActivity : ComponentActivity() {
                 }
                 if (items.none { it is DeskNetwork }) {
                     items = items + appendSpecial(DeskNetwork())
+                    changed = true
+                }
+                // One-time cleanup of gaps left by the old free-drag grid.
+                val compacted = compactDesktop(items)
+                if (compacted != items) {
+                    items = compacted
                     changed = true
                 }
                 if (changed) store.setDesktop(items)
