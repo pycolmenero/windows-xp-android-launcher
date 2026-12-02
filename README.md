@@ -1,0 +1,432 @@
+# XP Launcher ("Luna") — Handoff
+
+A from-scratch, free, XP-style Android home screen. This file is the full state of the
+project so a fresh session can continue without the old chat history.
+
+- **Project path:** `~/acolme/projects/XP`
+- **Package / app label:** `dev.pycol.luna` / **Luna** (internal codename; still called "Luna" in UI)
+- **Version:** `0.3.0` (versionCode 3)
+- **Build status:** `./gradlew assembleDebug` and `./gradlew lintDebug` both **pass**.
+- **Device status:** 0.3.0 is **installed** on the F106 Pro and Luna is still the default
+  HOME app. The new build has not been brought to the foreground yet because the owner was
+  using the phone (and asked us not to disturb calls/UI). Press Home when free; runtime
+  verification of the 0.3.0 features is the only thing left.
+- **Reference project:** `~/acolme/projects/sandman` (same Gradle/AGP/Kotlin stack).
+  Do not modify Sandman from this project.
+
+---
+
+## 1. Why this project exists
+
+The phone (F106 Pro) was using the paid launcher **Launcher XP – Retro Desktop**
+(`de.systemwolf.launcher2001`, $1.89). It looks right but is closed and limited:
+
+- "My Music" desktop icon always opens the launcher's own local-file player.
+- No folders, fixed icon grid, trial limit on icon count, "The desktop is full."
+- The APK cannot be patched (PairIP + Play signature), so customization is impossible.
+
+Decision: **build our own, from scratch, XP-shaped.** The long-term goal is
+"this but way better and free": folders, any icon → any app, no limits, no IAP, no
+telemetry. Widgets are explicitly **out of scope**.
+
+Current milestone (0.3.0): XP desktop + classic Bliss wallpaper → taskbar with clock/battery
+→ Start menu listing all apps → persistent pins, folders, free grid placement, search,
+custom wallpapers, a Recycle Bin shortcut, a calendar clock, a Control Panel rebrand,
+Internet Explorer for Brave, Windows Messenger for WhatsApp, and user-supplied XP icons for
+folder/bin/camera/contacts/My Documents/Internet Connection.
+
+`TODO.md` in the project root is the owner’s short list. Items 1–5 are implemented in 0.3.0;
+item 6 (Clippy quick notes) is still open.
+
+---
+
+## 2. Environment / device
+
+| Thing | Value |
+|---|---|
+| Device | F106 Pro, Android 14, arm64-v8a, 1080×2408, density 3.0 (360 dp wide) |
+| adb | authorized (`adb devices`), shell works as user 0 |
+| Lock screen PIN | not committed; kept locally out of the repo |
+| Build tools | `~/Android/Sdk/build-tools/37.0.0/aapt2`, SDK at `~/Android/Sdk` |
+| JDK | JDK 21 local; Gradle/AGP work with it |
+| Home app now | `dev.pycol.luna/.MainActivity` (Luna 0.3.0 installed; launch pending) |
+| Other launchers | `de.systemwolf.launcher2001` (Launcher XP), `com.dino.simple`, Kvaesitso, Launcher3 |
+
+**Keep Launcher XP installed** — it is paid and is the fallback. Switch back at any time:
+
+```bash
+adb shell cmd role add-role-holder android.app.role.HOME de.systemwolf.launcher2001
+```
+
+Switch back to Luna:
+
+```bash
+adb shell cmd role add-role-holder android.app.role.HOME dev.pycol.luna
+adb shell cmd role get-role-holders android.app.role.HOME   # verify
+```
+
+Screen timeout / `stayon` were temporarily raised; they have been restored to 60 s / off.
+
+> **Testing courtesy:** this is a daily-driver phone. Don't inject `KEYCODE_HOME`,
+> `KEYCODE_BACK`, `KEYCODE_ENDCALL`, taps or swipes while the owner is using it — Home/Back
+> can yank them out of a call or app, and ENDCALL can drop a real call. Prefer building and
+> reviewing code first; ask before a device takeover. Do not end calls.
+
+---
+
+## 3. Stack and versions
+
+Known-good stack copied from Sandman:
+
+- Kotlin **2.0.21**, Compose compiler plugin 2.0.21
+- AGP **8.5.2**, Gradle wrapper **8.9**
+- Compose BOM **2024.09.03** (ui, foundation, material3)
+- `activity-compose 1.9.2`, `core-ktx 1.13.1`, `lifecycle-runtime-compose 2.8.6`
+- `datastore-preferences 1.1.1`
+- `compileSdk`/`targetSdk` **34**, `minSdk` **26**, JVM target 17
+- `local.properties` points at `$HOME/Android/Sdk`
+
+---
+
+## 4. Build, install, test
+
+```bash
+cd ~/acolme/projects/XP
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Launch without changing the default home:
+
+```bash
+adb shell am start -n dev.pycol.luna/.MainActivity
+```
+
+Useful during testing (only when the phone is free):
+
+```bash
+adb exec-out screencap -p > /tmp/xp.png
+adb shell wm size          # 1080x2408
+adb shell wm density       # 3.0x? UI is 360dp wide at density 3.0
+adb logcat | grep -iE "luna|AndroidRuntime"
+```
+
+If a build seems stuck: `./gradlew --stop` and retry.
+
+---
+
+## 5. What is implemented
+
+File tree (current):
+
+```
+XP/
+├── README.md, TODO.md
+├── settings.gradle.kts, build.gradle.kts, gradle.properties
+├── gradlew, gradlew.bat, gradle/wrapper/*
+├── local.properties
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── java/dev/pycol/luna/
+        │   ├── Apps.kt              # app discovery, launch, category helpers,
+        │   │                        #   Control Panel rebrand, calendar/files intents
+        │   ├── MainActivity.kt      # edge-to-edge, state wiring, role handling,
+        │   │                        #   package callbacks, Recycle Bin migration
+        │   ├── data/LunaStore.kt    # DataStore: desktop slots + settings + JSON codec
+        │   └── ui/
+        │       ├── Chrome.kt        # XP colors, Luna mark, folder/trash icons, windows,
+        │       │                    #   buttons, checkboxes, context menus, glyphs
+        │       ├── Desktop.kt       # wallpaper, slot-based grid, drag & drop,
+        │       │                    #   folders, Recycle Bin, overlays, custom image loader
+        │       ├── SettingsWindows.kt # Display Properties, About, Rename dialogs
+        │       ├── StartMenu.kt     # Favorites/All programs, search, footer
+        │       └── Taskbar.kt       # taskbar, Start button, battery, calendar clock
+        └── res/
+            ├── drawable/ic_launcher_foreground.xml
+            ├── drawable-nodpi/wallpaper.jpg   # classic Bliss, 1080x2408 portrait crop
+            ├── drawable-nodpi/ic_xp_*.png     # user-supplied XP icon assets
+            ├── mipmap-anydpi-v26/ic_launcher.xml
+            └── values/strings.xml, themes.xml
+```
+
+### `AndroidManifest.xml`
+- HOME + LAUNCHER intent filter; `singleTask`, `stateNotNeeded`, excluded from recents.
+- `<queries>` for `MAIN` + `LAUNCHER` so `LauncherApps` sees every launchable app
+  **without `QUERY_ALL_PACKAGES`**. This is load-bearing; without it only system apps were
+  visible.
+- `android:windowSoftInputMode="adjustNothing"` is intentional for the edge-to-edge launcher.
+  Keyboards are handled with `imePadding()` / `statusBarsPadding()`. Switching back to
+  `adjustResize` caused the desktop to re-flow and overlays to misbehave.
+
+### `Apps.kt`
+- `AppEntry(label, packageName, className, icon, isSystem)` + `key`, `component`.
+- `AppRepository.load()` uses `LauncherApps.getActivityList(null, user)`, filters self,
+  dedupes, sorts by label, renders badged icons at 128 px (fallback: blue tile).
+- **Settings → Control Panel:** every `com.android.settings` launcher entry is labelled
+  "Control Panel" and uses the user-supplied XP computer icon. Search for "settings" still
+  finds it via its package name.
+- **Brave → Internet Explorer:** every `com.brave.browser` entry is labelled
+  "Internet Explorer" and uses the user-supplied XP IE icon. Display-only rebrand.
+- **WhatsApp → Windows Messenger:** every `com.whatsapp` entry is labelled
+  "Windows Messenger" and uses the user-supplied Windows Messenger icon. Display-only.
+- **Camera / Contacts:** apps whose launcher label is exactly "Camera" or "Contacts" get
+  the user-supplied XP camera and contacts icons. Labels are unchanged.
+- `openCalendar()` starts `ACTION_MAIN` + `CATEGORY_APP_CALENDAR` (the system default;
+  Proton Calendar on this phone), falling back to any launcher app whose label/package
+  contains "calendar".
+- `openFiles()` does the same with `CATEGORY_APP_FILES`, falling back to a label/package
+  containing "file".
+- `openDocuments()` = `openFiles()` for now (My Documents opens the folder/file app).
+- `openNetworkSettings()` starts `Settings.ACTION_WIRELESS_SETTINGS` (Wi-Fi & data tab),
+  falling back to `ACTION_WIFI_SETTINGS`.
+- `openAppInfo()` / `uninstall()` use standard system intents; no special permissions.
+- `LauncherApps.Callback` registration is exposed; MainActivity refreshes apps on package
+  changes and every `ON_START`.
+
+### `data/LunaStore.kt`
+- DataStore file `luna`.
+- Desktop model is **slot-based**:
+  - `DeskItem { key, slot }` with `DeskApp`, `DeskFolder`, `DeskTrash`, `DeskDocuments`,
+    `DeskNetwork`.
+  - `slot` is a global grid index (`page * capacity + cell`). Empty slots are real gaps.
+  - Special items: `special:trash` ("Recycle Bin"), `special:documents`
+    ("My Documents"), `special:network` ("Internet Connection").
+  - Helpers: `withSlot()`, `appKey()`.
+- Settings: `wallpaper` (`BLISS`/`CUSTOM`), `customWallpaperUri`, `iconSize`
+  (`SMALL`/`NORMAL`/`LARGE`), `showLabels`, `use24HourClock`.
+- JSON stores type, slot, package/class, folder id/name/children, or trash.
+- Decode supports old layouts without slots: missing/duplicate slots are packed into free
+  cells in order. Folder child apps do not use slots.
+- Flow exposes `LunaState(desktopLoaded, desktop, settings)` so first-run initialization can
+  distinguish "never configured" from "empty desktop".
+- Recycle Bin / My Documents / Internet Connection migration: MainActivity guarantees all
+  three special items exist. If the Bin is missing it is inserted at slot 0 and existing
+  slots shift; new My Documents/Internet Connection shortcuts are appended into the first
+  free cells on existing layouts. A fresh default places them at slots 0, 1, 2.
+
+### `ui/Desktop.kt`
+- **Wallpaper**:
+  - Default is the classic Windows XP **Bliss** photograph, pre-cropped to 1080×2408
+    (portrait) and bundled as `res/drawable-nodpi/wallpaper.jpg`.
+  - Custom image mode: Settings → Display Properties → "Choose image…" launches
+    `ActivityResultContracts.OpenDocument`, takes a persistable read grant, stores the URI,
+    decodes it with `ImageDecoder` (API 28+) or `BitmapFactory` at half screen resolution,
+    and draws it with `ContentScale.Crop`. If decoding fails, Bliss is used.
+  - There is no `WallpaperManager` read permission requirement anymore; that path was
+    removed after lint flagged privileged permissions.
+- **Desktop grid**:
+  - Fixed 4–6 columns based on width, fixed 100–110 dp cell height based on icon size,
+    pages when slots exceed `columns * rows`.
+  - Column-major cell mapping: `cell = slot - page*capacity`, `column = cell / rows`,
+    `row = cell % rows`.
+  - Page count comes from the highest occupied slot, so gaps and free placement are stable.
+  - First-run layout is Recycle Bin + My Documents + Internet Connection + 12 curated apps,
+    slots 0…14.
+- **Gestures**:
+  - Tap = launch/open folder/Recycle Bin/Documents/Network.
+  - Long-press without moving = XP context menu.
+  - Long-press + move = drag ghost with haptics and hover cell.
+  - Drop on an **empty cell** = move the item there (free grid placement, real gap).
+  - Drop an app on an app = create a folder at the target cell and open it.
+  - Drop an app on a folder = put it inside and open the folder.
+  - Every other occupied-cell drop (folder, trash, incompatible) = swap cells.
+  - Dragging works within the visible page; page-edge auto-flip is not implemented.
+- Context menus (desktop, folder, Start menu):
+  - Open
+  - Add to desktop / Remove from desktop (new pins fill the first free slot)
+  - Remove from folder
+  - App info
+  - Uninstall… for non-system apps (Android confirmation)
+  - Recycle Bin, My Documents and Internet Connection show just Open.
+- **Recycle Bin / My Documents / Internet Connection**: special top-left-style items with
+  the user-supplied XP paperbin, documents and network icons. Bin opens Files; My Documents
+  opens Files; Internet Connection opens Wi-Fi/data settings.
+- **Folders**: XP white window with blue title bar, red close, Rename, 4-column app grid.
+  Folder shortcuts use the supplied closed-folder icon; the folder window title uses the
+  supplied open-folder icon. Long-press removes an app from the folder.
+- **Overlays**: Start menu, folder, Display Properties, About, Rename dialog, context menu.
+  One BackHandler closes them in priority order. An `ON_RESUME` observer closes transient
+  overlays (menu/folder/rename/about/context) but deliberately **keeps Display Properties
+  open across the system image picker**. Settings itself closes on Back/X.
+- Missing pinned apps render as a “?” placeholder; no destructive auto-prune.
+
+### `ui/StartMenu.kt`
+- XP header with original crescent mark, "Luna / Your desktop", italic `start`.
+- Vertical blue side rail; rotated "Luna" label is fully visible (`maxLines=1`,
+  `softWrap=false`, explicit width).
+- Search field with magnifier, clear, keyboard Go (launches first result).
+- **Favorites** = current desktop items sorted by slot (apps, folders, Recycle Bin,
+  My Documents, Internet Connection); folders show item counts.
+- **All programs** = every launchable app, sorted; long-press to pin/unpin, app info,
+  uninstall.
+- Footer: Display Properties, About, version.
+- Home banner only when Luna is not the default home.
+- Height caps at 620 dp and shrinks above the keyboard with `imePadding()` and
+  `statusBarsPadding()`.
+
+### `ui/SettingsWindows.kt`
+- **Display Properties** (beige XP window):
+  - Wallpaper: Bliss / Custom image; custom thumbnail, "Choose image…", "Remove".
+  - Icon size Small / Normal / Large, show-labels toggle, 24-hour clock toggle.
+  - Restore default desktop with inline confirmation.
+  - OK / Cancel / Apply; all changes persist in DataStore.
+- **About Luna**: logo, version, free/no-ads/no-telemetry, not affiliated with Microsoft,
+  Bliss copyright credit, and the Windows-9x joke "It is now safe to use your phone."
+- **Rename folder**: auto-focused field, Done/OK/Cancel, lifts above the keyboard.
+
+### `ui/Taskbar.kt`
+- XP blue gradient taskbar, green Start button with original 4-square flag, pressed state.
+- "Desktop" task button closes overlays.
+- Tray: battery percentage + charge bolt, low-battery color, and a clock that opens the
+  default calendar app when tapped. Clock supports 24-hour / 12-hour.
+- Taskbar fills the 3-button navigation area with the gradient.
+
+### `MainActivity.kt`
+- Edge-to-edge; no action bar.
+- Loads apps + DataStore state; initializes default desktop only when DataStore has never
+  stored one. Adds the Recycle Bin to existing layouts once.
+- Refreshes apps on `ON_START` and via package callbacks.
+- HOME role via `RoleManager` on Android 10+, fallback `Settings.ACTION_HOME_SETTINGS`.
+- Route launch, app info, uninstall, calendar/files/documents/network intents,
+  wallpaper/settings, and desktop writes.
+
+---
+
+## 6. What has been verified
+
+On-device (0.2.0 build):
+- Build/install; no startup crashes.
+- Full 93-activity app list after adding `<queries>`.
+- Start menu Favorites/All programs/search; launch by tap and keyboard Go.
+- Long-press context menus; pin/unpin ACCIONA; app info/uninstall entries visible.
+- Drag Camera onto Files → new folder; folder window; rename to Media; remove Camera from
+  folder; launch app from folder.
+- Display Properties: Large icons + hidden labels applied; then Normal + labels restored;
+  DataStore values confirmed (`BLISS`, `NORMAL`).
+- About window, Back handling, battery/clock, 12-icon column-major layout.
+- Custom wallpaper code path compiles/lints; not yet exercised on-device in 0.3.0.
+
+Static checks for 0.3.0:
+- `assembleDebug` + `lintDebug` pass.
+- The five TODO items compile: clock→calendar intent, Bliss resource, Recycle Bin item,
+  slot-based free placement, Control Panel label/icon.
+- Rebrands compile: Internet Explorer (Brave), Windows Messenger (WhatsApp), Control Panel
+  (Settings), plus camera/contacts icon overrides.
+- The user-supplied XP assets are packaged and wired for bin, folders, IE, Control Panel,
+  camera, contacts, My Documents and Internet Connection.
+- **Not yet launched on-device after the icon batch:** real assets, migration of My
+  Documents/Internet Connection, Windows Messenger icon, folder open icon. The APK is
+  installed; press Home when the phone is free.
+
+---
+
+## 7. Immediate next steps
+
+1. **Bring 0.3.0 to the foreground when the owner is free** (avoid Home/Back/call key
+   injection while they are on a call). Then verify:
+   - Recycle Bin is first top-left and opens Files.
+   - Drag an icon into an empty cell; it stays there with a gap.
+   - Drag another icon onto an occupied cell to swap; app→app still makes a folder.
+   - Settings app appears as Control Panel with the custom icon.
+   - Tapping the clock opens Proton Calendar.
+   - Display Properties → choose a custom image, return, Apply.
+   - Existing Media folder and pins survived the slot migration.
+2. **Cross-page drag**: auto-flip pages near the edges, or a "move to page" menu. Current
+   free placement is within the visible page.
+3. **Recycle Bin semantics**: real trash directory/empty-bin confirm, maybe long-press
+   "Empty Recycle Bin"; today it only opens Files.
+4. **Custom wallpaper persistence hardening**: copy the picked image bytes into app storage
+   instead of relying only on the content URI grant; add an EXIF orientation note/fallback.
+5. **Start menu**: power/lock menu, hide apps, sort options, separate favorites from desktop
+   pins, letter headers.
+6. **Settings**: bundled wallpaper gallery, clock seconds, taskbar height, click sounds,
+   icon packs.
+7. **Robustness**: prune missing pins after a stable app load; DataStore migration version;
+   work-profile support; icon cache.
+8. **Tests**: pure JVM JSON/slot round-trip + drop transformations; instrumentation for
+   drag/drop and Back priority.
+9. **Clippy quick notes** (TODO #6), if desired.
+10. **Distribution prep**: decide package rename, signing, Play policy (`<queries>` is safe;
+    never add `QUERY_ALL_PACKAGES`), and replace the copyrighted Bliss wallpaper before
+    publishing.
+
+---
+
+## 8. Prior research: Launcher XP (the paid app)
+
+Package **`de.systemwolf.launcher2001`**, label *Launcher XP*, by **SystemWolf**
+(Wolf Schmidt, `launcher@systemwolf-dev.de`, systemwolf-dev.de).
+
+| Property | Value |
+|---|---|
+| versionName / code | **1.3.0 / 6** |
+| Installed | 2026-12-01 21:02, installer `com.android.vending` (Play) |
+| SDKs | minSdk 32, targetSdk 36, compileSdk 37, arm64-v8a |
+| APK | base + `split_config.arm64_v8a` + `split_config.en`, ~3.2 MB base |
+| Price | $1.89, in-app purchase for "Launcher XP + 6 Retro Desktops" |
+
+**Why it can't be modified:**
+- Wrapped in Google Play **PairIP** (`com.pairip.application.Application`).
+- Declares `com.android.vending.CHECK_LICENSE`.
+- Play signature → a repacked APK won't install over it; uninstall loses the paid licence.
+
+**What is configurable** (prefs found in dex): `icon_size`, `wallpaper`, `taskbar`,
+`click_sounds`. Nothing to re-point desktop items.
+
+**Desktop items are hardcoded:** `COMPUTER`, `DOCUMENTS`, `PICTURES`, `MUSIC_PLAYER`,
+`SOLITAIRE`, `MINESWEEPER`, `NOTEPAD`. No folder code or strings. `MUSIC_PLAYER` opens the
+launcher's built-in player (holds `READ_MEDIA_AUDIO`, ships a playback service) → cannot
+target Metrolist/streaming.
+
+**Workaround that does work:** long-press an app in the Start menu → "Add to desktop";
+long-press a desktop icon → "Remove from desktop". So third-party apps (Metrolist) can be
+pinned; the built-in Music Player icon can be removed.
+
+**Update state:** store listing refreshed **2026-12-02** and advertises features absent from
+the installed build (`Starfield`, screensaver pack, `Pipes`, `Fireworks`, Midnight/Ruby/
+Emerald/Lavender schemes). Play shows **Open**, not Update → staged rollout; no adb way to
+force it. Check again later.
+
+**Fonts/strings** confirm the app markets itself as "Retro Desktop", and it has a "Windows
+Update" joke entry — tone/personality inspiration for Luna.
+
+---
+
+## 9. Constraints / gotchas
+
+- **Keep Launcher XP installed.** Switch home back via the role command if Luna misbehaves.
+- **Don't add `QUERY_ALL_PACKAGES`.** The manifest's `<queries>` for `MAIN`/`LAUNCHER` is the
+  correct policy-safe way to let `LauncherApps` return every launchable app.
+- **Bliss wallpaper is copyrighted** (Microsoft / Charles O'Rear). The user-supplied XP
+  icon PNGs in `icons/` and `res/drawable-nodpi/ic_xp_*` are Microsoft artwork too. They are
+  bundled here at the owner's explicit request for personal use. Do not redistribute them in
+  a published app; swap in original art or licensed images first. About credits both.
+- Luna has **no storage/network/contacts permissions**. Custom wallpaper uses the system
+  document picker's persisted read grant; uninstall uses a user-confirmed system intent.
+- Package is still `dev.pycol.luna`; renaming means uninstall/reinstall. Decide before
+  distribution.
+- `android:windowSoftInputMode="adjustNothing"` is deliberate; do not switch back to
+  `adjustResize` without retesting the grid and overlays.
+- Desktop slots are global grid indices. Changing icon size changes rows/capacity and can
+  re-flow items across pages; empty cells are intentional.
+- The Recycle Bin, My Documents and Internet Connection are special items and cannot be
+  removed. Bin/Documents open Files; Network opens Wi-Fi/data settings. Do not claim real
+  trash/delete behavior yet.
+- The rebrands are **display-only**: Internet Explorer is still Brave, Windows Messenger is
+  still WhatsApp, Control Panel is still Settings. App info, uninstall, notifications and
+  system labels keep the real app names.
+- Cross-page dragging is not implemented. Dragging is limited to the current page.
+- Folder contents are top-level `DeskApp` references (no nested folders). Removing an app
+  from a folder unpins it. Empty folders are kept on purpose.
+- Missing pinned apps show a "?" placeholder until the component returns; no destructive
+  auto-prune. Pin identity is `package/activity`, so an activity rename breaks a pin.
+- Custom wallpaper relies on a persistable URI grant; add internal copying before relying on
+  it across reboots/providers. Image orientation on API <28 is best-effort.
+- Start menu search covers apps and package names, not folder names; duplicate labels are
+  expected (two Authenticators).
+- **Testing courtesy:** don't inject Home/Back/taps/ENDCALL while the owner is using the
+  phone. Ask for a window, or just build/read code. Never end a call.
+- If Gradle seems stuck, `./gradlew --stop`.
+- Development screenshots were in `/tmp/opencode/` (not in the repo).
