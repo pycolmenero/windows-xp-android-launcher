@@ -21,7 +21,9 @@
 [x] folders name are lost and renamed to "media" when moved to different grid slot
     (optimistic workingDesktop prevents stale rename writes; needs a quick rename+drag test)
 [x] improve toolbar icon and gradients as screenshot
-    (supplied XP Start button image, time-only tray, no Desktop task button)
+    (supplied XP Start button image, time+date tray restored, no Desktop task button)
+[x] fix drag reliability and add apps to folders reliably
+    (icons own the gesture, cells are keyed, no occupied-cell swaps; Move to folder menu)
 [x] improve heavely start panel as screenshot
     (two-column XP panel, user header, pinned Internet/E-mail, Places, All Programs, footer)
 [x] use the icon-pack artwork for the Start-panel places, footer, Minesweeper and Mail

@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,6 +50,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pycol.luna.R
+import dev.pycol.luna.AppEntry
+import dev.pycol.luna.data.DeskFolder
 import dev.pycol.luna.data.IconSize
 import dev.pycol.luna.data.LunaSettings
 import dev.pycol.luna.data.WallpaperMode
@@ -485,7 +489,6 @@ fun RenameFolderWindow(
 }
 
 /* -------------------------------------------------------------------- run box */
-
 @Composable
 fun RunWindow(
     onSubmit: (String) -> Boolean,
@@ -555,6 +558,95 @@ fun RunWindow(
                 horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End),
             ) {
                 XpButton("OK", onClick = { submit() }, primary = true)
+                XpButton("Cancel", onClick = onClose)
+            }
+        }
+    }
+}
+
+/* ----------------------------------------------------------- move to folder */
+
+@Composable
+fun FolderPickerWindow(
+    app: AppEntry,
+    folders: List<DeskFolder>,
+    onPick: (DeskFolder) -> Unit,
+    onNewFolder: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    XpWindow(
+        title = "Move to Folder",
+        onClose = onClose,
+        modifier = modifier,
+        bodyColor = Xp.windowBody,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    bitmap = app.icon,
+                    contentDescription = app.label,
+                    modifier = Modifier.size(26.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Move \u201c${app.label}\u201d to:",
+                    color = Xp.windowText,
+                    fontSize = 11.sp,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+
+            if (folders.isEmpty()) {
+                Text(
+                    text = "No folders yet. Create one below.",
+                    color = Color(0xFF5B5B5B),
+                    fontSize = 10.sp,
+                )
+            } else {
+                LazyColumn(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 176.dp)
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFF7F9DB9)),
+                ) {
+                    items(folders, key = { it.id }) { folder ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 34.dp)
+                                .clickable { onPick(folder) }
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FolderIcon(24.dp)
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                text = folder.name,
+                                color = Xp.windowText,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "${folder.apps.size}",
+                                color = Color(0xFF777777),
+                                fontSize = 9.sp,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                XpButton("New Folder", onClick = onNewFolder)
                 XpButton("Cancel", onClick = onClose)
             }
         }

@@ -233,6 +233,7 @@ fun LauncherScreen(
         var contextMenu by remember { mutableStateOf<ContextMenuState?>(null) }
         var renameFolder by remember { mutableStateOf<DeskFolder?>(null) }
         var renameText by remember { mutableStateOf("") }
+        var folderPickerApp by remember { mutableStateOf<AppEntry?>(null) }
         var runOpen by remember { mutableStateOf(false) }
         var shutdownOpen by remember { mutableStateOf(false) }
         var minesweeperOpen by remember { mutableStateOf(false) }
@@ -280,6 +281,7 @@ fun LauncherScreen(
             aboutOpen = false
             renameFolder = null
             contextMenu = null
+            folderPickerApp = null
             runOpen = false
             shutdownOpen = false
             minesweeperOpen = false
@@ -396,16 +398,8 @@ fun LauncherScreen(
                 return
             }
 
-            // Folders, the Recycle Bin and incompatible targets swap cells.
-            updateDesktop(
-                workingDesktop.map {
-                    when (it.key) {
-                        moving.key -> it.withSlot(toSlot)
-                        target.key -> it.withSlot(fromSlot)
-                        else -> it
-                    }
-                }
-            )
+            // Folders, the Recycle Bin and other specials only move to empty cells.
+            // We deliberately do not swap occupied cells: that made one drag move two icons.
         }
 
         fun firstFreeSlot(): Int {
@@ -448,6 +442,13 @@ fun LauncherScreen(
                                     )
                                 )
                             }
+                        }
+                    )
+                }
+                if (target.folderId == null) {
+                    add(
+                        MenuEntry("Move to folder…") {
+                            folderPickerApp = app
                         }
                     )
                 }
@@ -525,6 +526,7 @@ fun LauncherScreen(
                 shutdownOpen -> shutdownOpen = false
                 runOpen -> runOpen = false
                 minesweeperOpen -> minesweeperOpen = false
+                folderPickerApp != null -> folderPickerApp = null
                 contextMenu != null -> contextMenu = null
                 renameFolder != null -> renameFolder = null
                 settingsOpen -> settingsOpen = false
@@ -694,6 +696,45 @@ fun LauncherScreen(
                     .align(Alignment.Center)
                     .width(minOf(320.dp, maxW - 28.dp))
                     .imePadding(),
+            )
+        }
+
+        folderPickerApp?.let { app ->
+            Scrim(dim = Color(0x50000000)) { folderPickerApp = null }
+            FolderPickerWindow(
+                app = app,
+                folders = workingDesktop.filterIsInstance<DeskFolder>(),
+                onPick = { folder ->
+                    val cleaned = withoutApp(workingDesktop, app.key)
+                    val updated = cleaned.map { item ->
+                        if (item is DeskFolder && item.id == folder.id) {
+                            item.copy(apps = item.apps + DeskApp(app.packageName, app.className))
+                        } else {
+                            item
+                        }
+                    }
+                    updateDesktop(updated)
+                    openFolderId = folder.id
+                    folderPickerApp = null
+                },
+                onNewFolder = {
+                    val appSlot = workingDesktop.firstOrNull { it.key == app.key }?.slot
+                        ?: firstFreeSlot()
+                    val cleaned = withoutApp(workingDesktop, app.key)
+                    val folder = DeskFolder(
+                        id = UUID.randomUUID().toString(),
+                        name = "New Folder",
+                        apps = listOf(DeskApp(app.packageName, app.className, slot = appSlot)),
+                        slot = appSlot,
+                    )
+                    updateDesktop(cleaned + folder)
+                    openFolderId = folder.id
+                    folderPickerApp = null
+                },
+                onClose = { folderPickerApp = null },
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .width(minOf(320.dp, maxW - 24.dp)),
             )
         }
 
@@ -1170,6 +1211,7 @@ private fun DesktopCell(
 ) {
     val iconDp = with(LocalDensity.current) { iconPx.toDp() }
     var down by remember { mutableStateOf(false) }
+    var canLift by remember { mutableStateOf(true) }
     var pressId by remember { mutableStateOf(0) }
     var lifted by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -1179,7 +1221,7 @@ private fun DesktopCell(
     LaunchedEffect(pressId) {
         if (pressId > 0) {
             delay(longPressMillis)
-            if (down) {
+            if (down && canLift) {
                 lifted = true
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onLift?.invoke()
@@ -1196,11 +1238,14 @@ private fun DesktopCell(
         Modifier.pointerInput(resolved.item.key) {
             awaitEachGesture {
                 val downChange = awaitFirstDown(requireUnconsumed = false)
+                downChange.consume()
                 lifted = false
                 down = true
+                canLift = true
                 pressId++
                 var total = Offset.Zero
                 var handled = false
+                var moved = false
                 try {
                     while (true) {
                         val event = awaitPointerEvent()
@@ -1210,25 +1255,26 @@ private fun DesktopCell(
                             handled = true
                             if (lifted) {
                                 onRelease?.invoke(total.getDistance() > 8.dp.toPx())
-                            } else {
+                            } else if (!moved) {
                                 onTap.invoke()
                             }
                             break
                         }
                         val delta = change.positionChange()
                         total += delta
+                        // Own the gesture from the start; the pager must not steal an icon touch.
+                        change.consume()
                         if (!lifted && total.getDistance() > viewConfiguration.touchSlop) {
-                            // Let the pager handle this horizontal swipe.
-                            handled = true
-                            break
+                            moved = true
+                            canLift = false
                         }
-                        if (lifted) {
-                            change.consume()
-                            if (delta != Offset.Zero) onDrag?.invoke(delta)
+                        if (lifted && delta != Offset.Zero) {
+                            onDrag?.invoke(delta)
                         }
                     }
                 } finally {
                     down = false
+                    canLift = false
                     val wasLifted = lifted
                     lifted = false
                     if (wasLifted && !handled) onCancel?.invoke()

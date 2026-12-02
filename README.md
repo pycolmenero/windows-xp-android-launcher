@@ -242,7 +242,12 @@ XP/
   - Drop on an **empty cell** = move the item there (free grid placement, real gap).
   - Drop an app on an app = create a folder at the target cell and open it.
   - Drop an app on a folder = put it inside and open the folder.
-  - Every other occupied-cell drop (folder, trash, incompatible) = swap cells.
+  - Occupied cells no longer swap (that made one drag move two icons); folders/specials
+    move only to empty cells. Drop on empty space to reposition.
+  - Every icon touch is owned by the icon (the pager no longer steals it), cells are keyed by
+    item, and the long-press timer is re-armed per press — repeated drags are reliable.
+- Context menu **Move to folder…** lets any app be filed into a folder (or a new folder)
+  without relying on drag at all.
   - Dragging works within the visible page; page-edge auto-flip is not implemented.
 - Context menus (desktop, folder, Start menu):
   - Open
@@ -335,9 +340,10 @@ Static checks for the Start-panel/Minesweeper batch:
   Log Off/Turn Off, hidden search revealed by the Places Search button.
 - Minesweeper compiles (9x9/10 mines, first-click-safe, flags, timer, win/loss states).
 - Mail rebrand and the refreshed camera/IE assets are packaged.
-- Folder rename/drag race fixed by keeping an optimistic `workingDesktop` copy.
+- Folder rename/drag race fixed by keeping an optimistic `workingDesktop` copy. Repeated
+  drags use keyed cells + a press-generation timer; occupied-cell swaps were removed.
 - **Not yet visually verified on-device:** the new two-column Start panel, taskbar
-  time-only tray, Minesweeper, and the folder rename+drag flow. Press Home when free and
+  time+date tray, Minesweeper, and the folder rename+drag flow. Press Home when free and
   compare against the reference; the APK is installed.
 
 ---
@@ -455,6 +461,10 @@ Update" joke entry — tone/personality inspiration for Luna.
 - Minesweeper is launched from the fixed Start-panel row. It is a Luna overlay, not a
   separate Android app; it has no desktop shortcut yet.
 - Cross-page dragging is not implemented. Dragging is limited to the current page.
+- Occupied cells intentionally do **not** swap; dropping on an occupied app creates a folder,
+  dropping on a folder files into it, and everything else needs an empty cell. This avoids
+  surprising two-icon moves.
+- The context menu's **Move to folder…** is the reliable fallback for filing apps.
 - Folder contents are top-level `DeskApp` references (no nested folders). Removing an app
   from a folder unpins it. Empty folders are kept on purpose.
 - Missing pinned apps show a "?" placeholder until the component returns; no destructive
