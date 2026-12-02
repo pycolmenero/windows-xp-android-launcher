@@ -181,6 +181,9 @@ XP/
   the supplied XP mail icon. Display-only.
 - **Camera / Contacts:** apps whose launcher label is exactly "Camera" or "Contacts" get
   the user-supplied XP camera and contacts icons. Labels are unchanged.
+- **Gallery / Metrolist:** `org.fossify.gallery` uses `My Pictures.png` and
+  `com.metrolist.music` uses `My Music.png` from the high-resolution XP icon pack. Both are
+  folder-style icons, so the default desktop ordering treats them as folder items.
 - `openCalendar()` starts `ACTION_MAIN` + `CATEGORY_APP_CALENDAR` (the system default;
   Proton Calendar on this phone), falling back to any launcher app whose label/package
   contains "calendar".
@@ -235,8 +238,11 @@ XP/
     pages when slots exceed `columns * rows`.
   - Column-major cell mapping: `cell = slot - page*capacity`, `column = cell / rows`,
     `row = cell % rows`.
-  - Page count comes from the highest occupied slot; slots are re-compacted in visual order
-    after every pin, folder or removal change, so the grid stays gapless.
+  - Page count comes from the highest occupied slot; slots are re-compacted after every
+    pin, folder or removal change, so the grid stays gapless.
+  - Default order is **Recycle Bin → folder-like items → everything else**. Folder-like
+    items are `DeskFolder`s, My Documents, and the Gallery/Metrolist apps that use XP folder
+    artwork. Normal apps and Internet Connection follow.
   - The layout is **fixed-order**; icons are not draggable (see Gestures).
   - First-run layout is Recycle Bin + My Documents + Internet Connection + 12 curated apps,
     slots 0…14.
@@ -247,14 +253,16 @@ XP/
     reliability problems; the desktop keeps a stable, compacted order instead.
   - Horizontal page swipes are started on empty wallpaper; an icon touch stays with the
     icon and never half-turns into a page swipe.
-- Context menu **Move to folder…** files a desktop app into an existing folder, or creates
-  a new folder around it. This is the reliable replacement for dragging apps together.
+- Context menu **New folder with this app** wraps that app in a new folder immediately.
+  **Move to folder…** files a desktop app into an existing folder, or creates a new folder
+  around it. Both are reliable replacements for dragging apps together.
 - The folder window title bar has **Add apps**, a multi-select list that adds apps straight
   into that folder (including apps that were only in All Programs).
 - Context menus (desktop, folder, Start menu):
   - Open
   - Add to desktop / Remove from desktop (new pins fill the first free slot)
-  - Move to folder… (desktop apps)
+  - New folder with this app (desktop/Start apps)
+  - Move to folder… (desktop/Start apps)
   - Remove from folder
   - App info
   - Uninstall… for non-system apps (Android confirmation)
@@ -345,10 +353,13 @@ Static checks for the current batch:
   Log Off/Turn Off, hidden search revealed by the Places Search button.
 - Minesweeper compiles (9x9/10 mines, first-click-safe, flags, timer, win/loss states).
 - Mail rebrand and the refreshed camera/IE assets are packaged.
+- Gallery uses `My Pictures.png`; Metrolist uses `My Music.png`; Messenger uses
+  `MSN Messenger.png`.
 - Desktop drag was **removed**: cells now only handle tap and long-press, so there is no
-  drag state to get stuck. Pins are compacted into a stable order after each change.
-- Folder filing is available from **Move to folder…** (desktop app context menu) and
-  **Add apps** (folder title bar) with a multi-select picker.
+  drag state to get stuck. Default ordering groups Recycle Bin, folder-like items, then the
+  remaining apps, and compacts slots after each change.
+- Folder creation is available from **New folder with this app** (app context menu), and
+  filing from **Move to folder…** or **Add apps** in a folder window.
 - **Not yet visually verified on-device:** the new two-column Start panel, taskbar
   time+date tray, Minesweeper, and the no-drag folder flow. The APK is installed; wake the
   phone and check when convenient.
@@ -448,8 +459,8 @@ Update" joke entry — tone/personality inspiration for Luna.
 - `android:windowSoftInputMode="adjustNothing"` is deliberate; do not switch back to
   `adjustResize` without retesting the grid and overlays.
 - Desktop slots are global grid indices. Changing icon size changes rows/capacity and can
-  re-flow items across pages. The list is compacted into visual order after every change;
-  empty cells are no longer a supported state.
+  re-flow items across pages. The list is re-sorted into the default group order after every
+  change (Recycle Bin, folder-like items, then the rest); empty cells are no longer supported.
 - **Desktop dragging is intentionally removed.** Do not reintroduce free-drag without a
   fundamentally different gesture model; the old implementation caused stuck, missed and
   double icon moves. Icons only respond to tap and long-press.

@@ -190,9 +190,24 @@ fun defaultDesktop(apps: List<AppEntry>): List<DeskItem> {
     }
 }
 
-/** Keeps the free-form slot data compact in its existing visual order. */
+/** Apps whose packaged icon is a folder; they sort with folders, not with normal apps. */
+private val FOLDER_ICON_APPS = setOf(
+    "org.fossify.gallery",
+    "com.metrolist.music",
+)
+
+private fun deskSortGroup(item: DeskItem): Int = when {
+    item is DeskTrash -> 0
+    item is DeskDocuments -> 1
+    item is DeskFolder -> 1
+    item is DeskApp && item.packageName in FOLDER_ICON_APPS -> 1
+    else -> 2
+}
+
+/** Recycle Bin first, folder-like items next, then the remaining apps, in stable order. */
 fun compactDesktop(items: List<DeskItem>): List<DeskItem> =
-    items.sortedBy { it.slot }.mapIndexed { index, item -> item.withSlot(index) }
+    items.sortedWith(compareBy<DeskItem> { deskSortGroup(it) }.thenBy { it.slot })
+        .mapIndexed { index, item -> item.withSlot(index) }
 
 /* ------------------------------------------------------------------ launcher */
 
@@ -359,6 +374,19 @@ fun LauncherScreen(
             return slot
         }
 
+        fun createFolderFromApp(app: AppEntry) {
+            val slot = workingDesktop.firstOrNull { it.key == app.key }?.slot ?: firstFreeSlot()
+            val cleaned = withoutApp(workingDesktop, app.key)
+            val folder = DeskFolder(
+                id = UUID.randomUUID().toString(),
+                name = "New Folder",
+                apps = listOf(DeskApp(app.packageName, app.className)),
+                slot = slot,
+            )
+            updateDesktop(cleaned + folder)
+            openFolderId = folder.id
+        }
+
         fun entriesFor(target: MenuTarget): List<MenuEntry> = when (target) {
             is MenuTarget.App -> buildList {
                 val app = target.app
@@ -396,6 +424,11 @@ fun LauncherScreen(
                     )
                 }
                 if (target.folderId == null) {
+                    add(
+                        MenuEntry("New folder with this app") {
+                            createFolderFromApp(app)
+                        }
+                    )
                     add(
                         MenuEntry("Move to folder…") {
                             folderPickerApp = app

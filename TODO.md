@@ -16,6 +16,12 @@
 [x] create My Documents (opens Files) and Internet Connection (opens Wi-Fi/data settings)
 [x] re-brand WhatsApp as "Windows Messenger" with the provided icon
     (now uses the high-resolution "MSN Messenger.png" from the XP icon pack)
+[x] re-brand Gallery and Metrolist with XP folder artwork
+    ("My Pictures.png" for org.fossify.gallery, "My Music.png" for com.metrolist.music)
+[x] default desktop order: Recycle Bin first, then folder-like items, then apps
+    (folders + My Documents + Gallery/Metrolist grouped before normal apps)
+[x] create folders without dragging
+    (app long-press -> "New folder with this app"; Move to folder...; Add apps)
 [x] create public repo and push
     (pushed to pycolmenero/windows-xp-android-launcher; owner will make it private later)
 [x] update new internet-explorer and camera icons, and add mail (proton mail)

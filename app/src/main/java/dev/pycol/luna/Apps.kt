@@ -51,6 +51,8 @@ class AppRepository(private val context: Context) {
                 val isBrave = pkg == "com.brave.browser"
                 val isWhatsApp = pkg == "com.whatsapp"
                 val isMail = pkg == "ch.protonmail.android"
+                val isGallery = pkg == "org.fossify.gallery"
+                val isMetrolist = pkg == "com.metrolist.music"
                 val isCamera = rawLabel.equals("Camera", ignoreCase = true)
                 val isContacts = rawLabel.equals("Contacts", ignoreCase = true)
 
@@ -59,6 +61,8 @@ class AppRepository(private val context: Context) {
                     isBrave -> R.drawable.ic_xp_ie
                     isWhatsApp -> R.drawable.ic_xp_messenger
                     isMail -> R.drawable.ic_xp_mail
+                    isGallery -> R.drawable.ic_xp_gallery
+                    isMetrolist -> R.drawable.ic_xp_music
                     isCamera -> R.drawable.ic_xp_camera
                     isContacts -> R.drawable.ic_xp_contacts
                     else -> 0
