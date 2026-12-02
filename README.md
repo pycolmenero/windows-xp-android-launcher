@@ -290,6 +290,8 @@ XP/
   Turn Off shows the orange-on-black "It is now safe to turn off your phone" screen (tap to
   return).
 - Home banner only when Luna is not the default home. Menu height 520 dp; IME-aware.
+  While the keyboard is visible the panel drops its taskbar bottom padding (the IME covers
+  the taskbar), so search results sit just above the keyboard instead of leaving a gap.
 
 ### `ui/SettingsWindows.kt`
 - **Display Properties** (beige XP window):

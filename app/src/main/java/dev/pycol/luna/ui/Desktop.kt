@@ -525,10 +525,16 @@ fun LauncherScreen(
 
         if (menuOpen) {
             Scrim(dim = Color(0x30000000)) { menuOpen = false }
+            val imeBottom = WindowInsets.ime
+                .asPaddingValues()
+                .calculateBottomPadding()
             BoxWithConstraints(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 6.dp, bottom = taskbarExtra)
+                    .padding(
+                        start = 6.dp,
+                        bottom = if (imeBottom > 0.dp) 0.dp else taskbarExtra,
+                    )
                     .imePadding()
                     .statusBarsPadding()
             ) {
