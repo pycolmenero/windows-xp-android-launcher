@@ -190,7 +190,9 @@ XP/
   falling back to `ACTION_WIFI_SETTINGS`.
 - `openSystemSettings()`, `openDefaultAppsSettings()` and `openPrintSettings()` back the
   My Computer / Set Program Access / Printers and Faxes entries.
-- `openAppInfo()` / `uninstall()` use standard system intents; no special permissions.
+- `openAppInfo()` uses the standard system intent. `uninstall()` uses `ACTION_DELETE`;
+  the manifest requests `REQUEST_DELETE_PACKAGES` (a normal permission) so the system
+  uninstaller accepts the request on Android 14+.
 - `LauncherApps.Callback` registration is exposed; MainActivity refreshes apps on package
   changes and every `ON_START`.
 
@@ -437,6 +439,9 @@ Update" joke entry — tone/personality inspiration for Luna.
   a published app; swap in original art or licensed images first. About credits both.
 - Luna has **no storage/network/contacts permissions**. Custom wallpaper uses the system
   document picker's persisted read grant; uninstall uses a user-confirmed system intent.
+- **Do not remove `REQUEST_DELETE_PACKAGES`.** `ACTION_DELETE` opens the system uninstaller,
+  but on Android 14+ it closes immediately with “does not have REQUEST_DELETE_PACKAGES”
+  if the manifest doesn't request it.
 - Package is still `dev.pycol.luna`; renaming means uninstall/reinstall. Decide before
   distribution.
 - `android:windowSoftInputMode="adjustNothing"` is deliberate; do not switch back to

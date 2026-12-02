@@ -9,6 +9,9 @@
         </intent>
     </queries>
 
+    <!-- Lets ACTION_DELETE open the system uninstaller on Android 14+. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

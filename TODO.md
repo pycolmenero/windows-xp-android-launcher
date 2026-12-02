@@ -32,6 +32,8 @@
 [x] render the XP boot/loading screen while apps and desktop load
 [x] add minesweeper
     (Start panel -> Minesweeper; 9x9/10 mines, first click safe, flags, timer, smiley reset)
-[] uninstall apps not working
+[x] uninstall apps not working
+    (ACTION_DELETE needs android.permission.REQUEST_DELETE_PACKAGES on Android 14;
+    without it the system UninstallerActivity opens and immediately closes)
 
 [] add clippy to take quick notes
