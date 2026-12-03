@@ -29,10 +29,10 @@ Decision: **build our own, from scratch, XP-shaped.** The long-term goal is
 "this but way better and free": folders, any icon → any app, no limits, no IAP, no
 telemetry. Widgets are explicitly **out of scope**.
 
-Current milestone (0.3.0): XP desktop + classic Bliss wallpaper → XP boot/loading screen on
-cold start → taskbar with the supplied Start-button image and time+date tray → a two-column
-XP Start panel with user header, pinned Internet/E-mail, Places, All Programs and
-Log Off/Turn Off → persistent pins, folders, fixed compacted icon grid, custom wallpapers,
+Current milestone (0.3.0): XP desktop + classic Bliss wallpaper → immediate desktop on warm
+returns (no boot overlay) → taskbar with the supplied Start-button image and time+date tray
+→ a two-column XP Start panel with user header, pinned Internet/E-mail, Places, All Programs
+and Log Off/Turn Off → persistent pins, folders, fixed compacted icon grid, custom wallpapers,
 Recycle Bin/Documents/Network shortcuts, Control Panel / Internet Explorer / Windows
 Messenger / Mail rebrands, and a playable Minesweeper.
 
@@ -153,7 +153,6 @@ XP/
         └── res/
             ├── drawable/ic_launcher_foreground.xml
             ├── drawable-nodpi/wallpaper.jpg   # classic Bliss, 1080x2408 portrait crop
-            ├── drawable-nodpi/loading_xp.png  # XP boot/loading screen
             ├── drawable-nodpi/ic_xp_start.png # supplied Start button image
             ├── drawable-nodpi/ic_xp_*.png     # user-supplied XP icon assets
             ├── drawable-nodpi/ic_xp_menu_*.png # icon-pack Places/footer assets
@@ -231,8 +230,9 @@ XP/
   removes them. A fresh default still places all three at slots 0, 1, 2.
 
 ### `ui/Desktop.kt`
-- **Startup screen:** `ui/Desktop.kt` overlays the supplied XP boot/loading image until both
-  app enumeration and DataStore desktop loading complete (450 ms minimum, 4 s fallback).
+- **Startup:** the desktop is drawn immediately; there is deliberately no full-screen boot
+  overlay. DataStore/app enumeration fills in asynchronously, keeping warm app → Home returns
+  instant.
 - **Wallpaper**:
   - Default is the classic Windows XP **Bliss** photograph, pre-cropped to 1080×2408
     (portrait) and bundled as `res/drawable-nodpi/wallpaper.jpg`.
@@ -384,8 +384,9 @@ Static checks for the current batch:
   the lock wallpaper ID changed while the home wallpaper stayed untouched.
 - My Documents' Places/desktop shortcut now opens the external-storage Documents folder
   (`DocumentsContract`), not just the Files root.
-- **Not yet visually verified on-device:** the refreshed Start button, Notepad label/icon,
-  and the final four-group desktop order. The APK is installed; a Home/reopen will refresh.
+- Verified on-device: refreshed Start button, Notepad label/icon, and the four-group desktop
+  order. The old full-screen boot overlay is gone; the desktop draws immediately on warm
+  returns.
 
 ---
 
@@ -507,7 +508,8 @@ Update" joke entry — tone/personality inspiration for Luna.
 - The full 157 MB high-resolution icon pack is a local reference and is ignored by git;
   only the selected 256² icons are packaged in `res/drawable-nodpi/ic_xp_menu_*`. This keeps
   clones small. The pack and selected icons are still Microsoft artwork (personal use only).
-- The startup boot screen and Start button image are user-supplied Microsoft artwork too.
+- The supplied Start button image (and the retired boot-screen artwork) are user-supplied
+  Microsoft artwork too.
 - Minesweeper is launched from the fixed Start-panel row. It is a Luna overlay, not a
   separate Android app; it has no desktop shortcut yet.
 - Folder contents are top-level `DeskApp` references (no nested folders). Removing an app

@@ -92,7 +92,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -247,18 +246,6 @@ fun LauncherScreen(
         var runOpen by remember { mutableStateOf(false) }
         var shutdownOpen by remember { mutableStateOf(false) }
         var minesweeperOpen by remember { mutableStateOf(false) }
-        var showLoading by remember { mutableStateOf(true) }
-
-        LaunchedEffect(appsLoaded, desktopLoaded) {
-            if (appsLoaded && desktopLoaded) {
-                delay(450)
-                showLoading = false
-            }
-        }
-        LaunchedEffect(Unit) {
-            delay(4000)
-            showLoading = false
-        }
 
         // Optimistic copy so a rename cannot write an older desktop snapshot back.
         var workingDesktop by remember { mutableStateOf(desktop) }
@@ -814,35 +801,10 @@ fun LauncherScreen(
         if (shutdownOpen) {
             ShutdownScreen(onDismiss = { shutdownOpen = false })
         }
-
-        if (showLoading) {
-            LoadingScreen()
-        }
     }
 }
 
 private data class ContextMenuState(val target: MenuTarget, val anchor: Offset)
-
-@Composable
-private fun LoadingScreen() {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) { },
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.loading_xp),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
-        )
-    }
-}
 
 @Composable
 private fun ShutdownScreen(onDismiss: () -> Unit) {

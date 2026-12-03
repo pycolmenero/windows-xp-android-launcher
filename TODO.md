@@ -74,6 +74,8 @@ How hard is it to make a new gallery app, simulating a windows folder program? l
     (two-column XP panel, user header, pinned Internet/E-mail, Places, All Programs, footer)
 [x] use the icon-pack artwork for the Start-panel places, footer, Minesweeper and Mail
 [x] render the XP boot/loading screen while apps and desktop load
+    (removed later: the 450 ms minimum + full-screen overlay made warm returns feel slow;
+    the desktop now renders immediately and data fills in asynchronously)
 [x] add minesweeper
     (Start panel -> Minesweeper; 9x9/10 mines, first click safe, flags, timer, smiley reset)
 [x] uninstall apps not working
