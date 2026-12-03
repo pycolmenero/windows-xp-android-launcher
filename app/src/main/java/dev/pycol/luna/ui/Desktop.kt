@@ -75,7 +75,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pycol.luna.AppEntry
+import dev.pycol.luna.FOLDER_ICON_PACKAGES
 import dev.pycol.luna.R
+import dev.pycol.luna.REBRANDED_PACKAGES
 import dev.pycol.luna.data.DeskApp
 import dev.pycol.luna.data.DeskDocuments
 import dev.pycol.luna.data.DeskFolder
@@ -190,21 +192,16 @@ fun defaultDesktop(apps: List<AppEntry>): List<DeskItem> {
     }
 }
 
-/** Apps whose packaged icon is a folder; they sort with folders, not with normal apps. */
-private val FOLDER_ICON_APPS = setOf(
-    "org.fossify.gallery",
-    "com.metrolist.music",
-)
-
 private fun deskSortGroup(item: DeskItem): Int = when {
     item is DeskTrash -> 0
     item is DeskDocuments -> 1
     item is DeskFolder -> 1
-    item is DeskApp && item.packageName in FOLDER_ICON_APPS -> 1
-    else -> 2
+    item is DeskApp && item.packageName in FOLDER_ICON_PACKAGES -> 1
+    item is DeskApp && item.packageName in REBRANDED_PACKAGES -> 2
+    else -> 3
 }
 
-/** Recycle Bin first, folder-like items next, then the remaining apps, in stable order. */
+/** Recycle Bin, folder-like items, rebranded apps, then the rest, in stable order. */
 fun compactDesktop(items: List<DeskItem>): List<DeskItem> =
     items.sortedWith(compareBy<DeskItem> { deskSortGroup(it) }.thenBy { it.slot })
         .mapIndexed { index, item -> item.withSlot(index) }

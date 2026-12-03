@@ -179,6 +179,8 @@ XP/
   XP icon pack (`ic_xp_messenger`). Display-only.
 - **Proton Mail → Mail:** every `ch.protonmail.android` entry is labelled "Mail" and uses
   the supplied XP mail icon. Display-only.
+- **Keep Notes → Notepad:** every `com.google.android.keep` entry is labelled "Notepad" and
+  uses `Notepad.png` from the high-resolution XP icon pack (`ic_xp_notepad`). Display-only.
 - **Camera / Contacts:** apps whose launcher label is exactly "Camera" or "Contacts" get
   the user-supplied XP camera and contacts icons. Labels are unchanged.
 - **Gallery / Metrolist:** `org.fossify.gallery` uses `My Pictures.png` and
@@ -189,7 +191,9 @@ XP/
   contains "calendar".
 - `openFiles()` / `openPictures()` / `openMusic()` use `CATEGORY_APP_FILES` /
   `CATEGORY_APP_GALLERY` / `CATEGORY_APP_MUSIC`, with label/package fallbacks.
-- `openDocuments()` = `openFiles()` for now (My Documents opens the folder/file app).
+- `openDocuments()` opens the primary **Documents** folder in Files via
+  `DocumentsContract.buildDocumentUri("com.android.externalstorage.documents",
+  "primary:Documents")`; falls back to the Files app root if no handler accepts it.
 - `openNetworkSettings()` starts `Settings.ACTION_WIRELESS_SETTINGS` (Wi-Fi & data tab),
   falling back to `ACTION_WIFI_SETTINGS`.
 - `openSystemSettings()`, `openDefaultAppsSettings()` and `openPrintSettings()` back the
@@ -227,6 +231,10 @@ XP/
 - **Wallpaper**:
   - Default is the classic Windows XP **Bliss** photograph, pre-cropped to 1080×2408
     (portrait) and bundled as `res/drawable-nodpi/wallpaper.jpg`.
+  - **Lock screen:** on first launch after this build, Luna applies the supplied XP logon
+    artwork as the Android lock wallpaper once (`WallpaperManager.FLAG_LOCK`), guarded by a
+    `luna_setup` SharedPreferences flag. Display Properties can re-apply it any time.
+    The manifest requests the normal `SET_WALLPAPER` permission.
   - Custom image mode: Settings → Display Properties → "Choose image…" launches
     `ActivityResultContracts.OpenDocument`, takes a persistable read grant, stores the URI,
     decodes it with `ImageDecoder` (API 28+) or `BitmapFactory` at half screen resolution,
@@ -240,9 +248,10 @@ XP/
     `row = cell % rows`.
   - Page count comes from the highest occupied slot; slots are re-compacted after every
     pin, folder or removal change, so the grid stays gapless.
-  - Default order is **Recycle Bin → folder-like items → everything else**. Folder-like
-    items are `DeskFolder`s, My Documents, and the Gallery/Metrolist apps that use XP folder
-    artwork. Normal apps and Internet Connection follow when present.
+  - Default order is **Recycle Bin → folder-like items → rebranded apps → the rest**.
+    Folder-like items are `DeskFolder`s, My Documents, and the Gallery/Metrolist apps that
+    use XP folder artwork. Rebranded apps are Settings, Internet Explorer, Windows Messenger,
+    Mail, Camera, Contacts and Notepad. QKSMS and other stock apps follow.
   - The layout is **fixed-order**; icons are not draggable (see Gestures).
   - First-run layout is Recycle Bin + My Documents + Internet Connection + 12 curated apps,
     slots 0…14.
@@ -309,6 +318,8 @@ XP/
 ### `ui/SettingsWindows.kt`
 - **Display Properties** (beige XP window):
   - Wallpaper: Bliss / Custom image; custom thumbnail, "Choose image…", "Remove".
+  - **Lock screen**: "Use XP logon screen" applies the bundled 1080×2408 XP logon artwork
+    via `WallpaperManager.FLAG_LOCK`, with a toast on success/failure.
   - Icon size Small / Normal / Large, show-labels toggle, 24-hour clock toggle.
   - Restore default desktop with inline confirmation.
   - OK / Cancel / Apply; all changes persist in DataStore.
@@ -357,15 +368,19 @@ Static checks for the current batch:
 - Minesweeper compiles (9x9/10 mines, first-click-safe, flags, timer, win/loss states).
 - Mail rebrand and the refreshed camera/IE assets are packaged.
 - Gallery uses `My Pictures.png`; Metrolist uses `My Music.png`; Messenger uses
-  `MSN Messenger.png`.
+  `MSN Messenger.png`; Keep uses Notepad.png and is labelled Notepad.
+- The refreshed `icons/start.png` is packaged over `ic_xp_start.png`.
 - Desktop drag was **removed**: cells now only handle tap and long-press, so there is no
-  drag state to get stuck. Default ordering groups Recycle Bin, folder-like items, then the
-  remaining apps, and compacts slots after each change.
+  drag state to get stuck. Default ordering is Recycle Bin → folder-like items → rebranded
+  apps → rest, with slots compacted after each change.
 - Folder creation is available from **New folder with this app** (app context menu), and
   filing from **Move to folder…** or **Add apps** in a folder window.
-- **Not yet visually verified on-device:** the new two-column Start panel, taskbar
-  time+date tray, Minesweeper, and the no-drag folder flow. The APK is installed; wake the
-  phone and check when convenient.
+- The XP lock wallpaper was applied once via `WallpaperManager.FLAG_LOCK`; dumpsys confirms
+  the lock wallpaper ID changed while the home wallpaper stayed untouched.
+- My Documents' Places/desktop shortcut now opens the external-storage Documents folder
+  (`DocumentsContract`), not just the Files root.
+- **Not yet visually verified on-device:** the refreshed Start button, Notepad label/icon,
+  and the final four-group desktop order. The APK is installed; a Home/reopen will refresh.
 
 ---
 
@@ -454,6 +469,7 @@ Update" joke entry — tone/personality inspiration for Luna.
   a published app; swap in original art or licensed images first. About credits both.
 - Luna has **no storage/network/contacts permissions**. Custom wallpaper uses the system
   document picker's persisted read grant; uninstall uses a user-confirmed system intent.
+  `SET_WALLPAPER` is a normal permission used only for the XP lock-screen action.
 - **Do not remove `REQUEST_DELETE_PACKAGES`.** `ACTION_DELETE` opens the system uninstaller,
   but on Android 14+ it closes immediately with “does not have REQUEST_DELETE_PACKAGES”
   if the manifest doesn't request it.
@@ -462,8 +478,8 @@ Update" joke entry — tone/personality inspiration for Luna.
 - `android:windowSoftInputMode="adjustNothing"` is deliberate; do not switch back to
   `adjustResize` without retesting the grid and overlays.
 - Desktop slots are global grid indices. Changing icon size changes rows/capacity and can
-  re-flow items across pages. The list is re-sorted into the default group order after every
-  change (Recycle Bin, folder-like items, then the rest); empty cells are no longer supported.
+  re-flow items across pages. The list is re-sorted into the four-group default order after
+  every change (Bin, folder-like, rebranded, rest); empty cells are no longer supported.
 - **Desktop dragging is intentionally removed.** Do not reintroduce free-drag without a
   fundamentally different gesture model; the old implementation caused stuck, missed and
   double icon moves. Icons only respond to tap and long-press.
@@ -475,8 +491,9 @@ Update" joke entry — tone/personality inspiration for Luna.
   their Places buttons still open Files / network settings. Do not claim real trash/delete
   behavior for the Bin yet.
 - The rebrands are **display-only**: Internet Explorer is still Brave, Windows Messenger is
-  still WhatsApp, Mail is still Proton Mail. Settings is labelled Settings again (not
-  Control Panel). App info, uninstall, notifications and system labels keep the real names.
+  still WhatsApp, Mail is still Proton Mail, Notepad is still Google Keep. Settings is
+  labelled Settings again (not Control Panel). App info, uninstall, notifications and system
+  labels keep the real names.
 - The taskbar tray shows **time + date**; battery lives in the Android status bar. The
   Desktop task button was removed; overlays close via their own scrim/X/Back, and Start
   toggles the menu.

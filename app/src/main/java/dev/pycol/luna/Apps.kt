@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Process
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -51,6 +52,7 @@ class AppRepository(private val context: Context) {
                 val isBrave = pkg == "com.brave.browser"
                 val isWhatsApp = pkg == "com.whatsapp"
                 val isMail = pkg == "ch.protonmail.android"
+                val isKeep = pkg == "com.google.android.keep"
                 val isGallery = pkg == "org.fossify.gallery"
                 val isMetrolist = pkg == "com.metrolist.music"
                 val isCamera = rawLabel.equals("Camera", ignoreCase = true)
@@ -61,6 +63,7 @@ class AppRepository(private val context: Context) {
                     isBrave -> R.drawable.ic_xp_ie
                     isWhatsApp -> R.drawable.ic_xp_messenger
                     isMail -> R.drawable.ic_xp_mail
+                    isKeep -> R.drawable.ic_xp_notepad
                     isGallery -> R.drawable.ic_xp_gallery
                     isMetrolist -> R.drawable.ic_xp_music
                     isCamera -> R.drawable.ic_xp_camera
@@ -80,6 +83,7 @@ class AppRepository(private val context: Context) {
                         isBrave -> "Internet Explorer"
                         isWhatsApp -> "Windows Messenger"
                         isMail -> "Mail"
+                        isKeep -> "Notepad"
                         else -> rawLabel
                     },
                     packageName = pkg,
@@ -136,8 +140,20 @@ class AppRepository(private val context: Context) {
         }
     }
 
-    /** "My Documents" shortcut: for now, open the folder/file app. */
-    fun openDocuments() = openFiles()
+    /** "My Documents" shortcut: open the primary Documents folder in Files. */
+    fun openDocuments() {
+        val folder = DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:Documents",
+        )
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (runCatching { context.startActivity(intent) }.isFailure) {
+            openFiles()
+        }
+    }
 
     fun openPictures() {
         val intent = Intent(Intent.ACTION_MAIN)

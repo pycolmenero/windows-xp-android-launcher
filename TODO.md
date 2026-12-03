@@ -1,3 +1,34 @@
+# XP
+
+## QUESTIONS
+
+### GALLERY AS FOLDER APP
+
+How hard is it to make a new gallery app, simulating a windows folder program? like, literally a folder in a pc ahha, every previous gallery folder rendered as open-folder.png with some previewed images inside, and when click, the images are rendered as items with their trimmed filename...
+
+### LOREM IPSUM
+
+...
+
+
+## DAY 1
+
+
+[x] re-brand "Keep Notes" with "Notepad.png" and rename it to "Notepad"
+    (com.google.android.keep -> label "Notepad", ic_xp_notepad)
+[x] change desktop items order behaivor: 1. bin, 2. folders and apps with folder icon (no one at the moment), 3. re-branded apps with no folder icon and 4. rest of default apps (at the moment just "QKSMS")
+    (Bin -> folders + My Documents + Gallery/Metrolist folder-icon apps -> rebranded apps -> QKSMS/rest)
+[x] refresh "start button" image (i updated it)
+    (icons/start.png copied to ic_xp_start.png)
+[x] change lock wallpaper with "LOCK_SCREEN_WALLPAPER" image at Downloads gallery folder
+    (bundled 1080x2408 XP logon artwork; applied once via FLAG_LOCK + Display Properties button)
+[x] start menu panel buton "My Documents" should open "Documents" folder in "files" app, right now it just open "files" app at root.
+    (ACTION_VIEW on primary:Documents via DocumentsContract, falling back to Files root)
+[]
+[]
+
+
+## DAY 0
 [x] when clicking the bottom right time section, open the default calendar app (proton in my case)
 [x] make background identical to winows XP one, just download the oficial image
     (classic Bliss photo, 1080x2408 portrait crop; personal use only)
@@ -47,4 +78,7 @@
     (ACTION_DELETE needs android.permission.REQUEST_DELETE_PACKAGES on Android 14;
     without it the system UninstallerActivity opens and immediately closes)
 
+## FUTURE / DISCARTED
+
+[] rename "Gallery" item to "Picture" and "Metrolist to "Audio"
 [] add clippy to take quick notes

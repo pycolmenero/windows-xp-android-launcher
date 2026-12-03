@@ -1,6 +1,7 @@
 package dev.pycol.luna.ui
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pycol.luna.R
 import dev.pycol.luna.AppEntry
+import dev.pycol.luna.applyXpLockWallpaper
 import dev.pycol.luna.data.DeskFolder
 import dev.pycol.luna.data.IconSize
 import dev.pycol.luna.data.LunaSettings
@@ -206,6 +208,31 @@ fun SettingsWindow(
                     lineHeight = 12.sp,
                 )
             }
+
+            Spacer(Modifier.height(12.dp))
+            HorizontalRule(color = Color(0xFFC9C4B4))
+            Spacer(Modifier.height(10.dp))
+            SectionLabel("Lock screen")
+            Spacer(Modifier.height(6.dp))
+            XpButton(
+                text = "Use XP logon screen",
+                onClick = {
+                    val ok = applyXpLockWallpaper(context)
+                    Toast.makeText(
+                        context,
+                        if (ok) "Lock screen wallpaper updated"
+                        else "Couldn't update lock screen wallpaper",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Uses the supplied XP logon artwork for the Android lock screen.",
+                color = Color(0xFF5B5B5B),
+                fontSize = 9.sp,
+                lineHeight = 12.sp,
+            )
 
             Spacer(Modifier.height(12.dp))
             HorizontalRule(color = Color(0xFFC9C4B4))

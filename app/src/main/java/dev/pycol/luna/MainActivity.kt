@@ -1,6 +1,7 @@
 package dev.pycol.luna
 
 import android.app.role.RoleManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
@@ -44,6 +45,21 @@ class MainActivity : ComponentActivity() {
             val store = remember { LunaStore(applicationContext) }
             val scope = rememberCoroutineScope()
             val lunaState by store.state.collectAsStateWithLifecycle(initialValue = null)
+
+            // Apply the supplied XP logon artwork to the lock screen once. The Display
+            // Properties button can re-apply it at any time.
+            val setupPrefs = remember {
+                getSharedPreferences("luna_setup", Context.MODE_PRIVATE)
+            }
+            LaunchedEffect(Unit) {
+                if (!setupPrefs.getBoolean("xp_lock_wallpaper_applied", false)) {
+                    if (applyXpLockWallpaper(applicationContext)) {
+                        setupPrefs.edit()
+                            .putBoolean("xp_lock_wallpaper_applied", true)
+                            .apply()
+                    }
+                }
+            }
 
             var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
             var appsLoaded by remember { mutableStateOf(false) }
