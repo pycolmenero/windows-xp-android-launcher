@@ -504,6 +504,9 @@ fun LauncherScreen(
 
             is MenuTarget.Network -> listOf(
                 MenuEntry("Open") { openNetwork() },
+                MenuEntry("Remove from desktop", dividerBefore = true, danger = true) {
+                    updateDesktop(workingDesktop.filterNot { it is DeskNetwork })
+                },
             )
         }
 

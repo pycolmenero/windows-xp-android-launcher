@@ -24,8 +24,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.pycol.luna.data.DeskItem
-import dev.pycol.luna.data.DeskNetwork
 import dev.pycol.luna.data.DeskTrash
 import dev.pycol.luna.data.LunaSettings
 import dev.pycol.luna.data.LunaStore
@@ -120,8 +118,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Recycle Bin and Internet Connection are always present. My Documents is a
-            // normal removable shortcut (owner request).
+            // Only the Recycle Bin is guaranteed. My Documents and Internet Connection are
+            // normal removable shortcuts (owner request).
             LaunchedEffect(state?.desktopLoaded, state?.desktop) {
                 val current = state ?: return@LaunchedEffect
                 if (!current.desktopLoaded) return@LaunchedEffect
@@ -130,19 +128,6 @@ class MainActivity : ComponentActivity() {
                 var changed = false
                 if (items.none { it is DeskTrash }) {
                     items = listOf(DeskTrash(0)) + items.map { it.withSlot(it.slot + 1) }
-                    changed = true
-                }
-
-                val used = items.mapTo(mutableSetOf()) { it.slot }
-                var next = (used.maxOrNull() ?: -1) + 1
-                fun appendSpecial(item: DeskItem): DeskItem {
-                    while (next in used) next++
-                    used.add(next)
-                    return item.withSlot(next)
-                }
-
-                if (items.none { it is DeskNetwork }) {
-                    items = items + appendSpecial(DeskNetwork())
                     changed = true
                 }
                 // One-time cleanup of gaps left by the old free-drag grid.

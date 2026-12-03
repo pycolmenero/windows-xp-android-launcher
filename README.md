@@ -216,11 +216,10 @@ XP/
   cells in order. Folder child apps do not use slots.
 - Flow exposes `LunaState(desktopLoaded, desktop, settings)` so first-run initialization can
   distinguish "never configured" from "empty desktop".
-- Recycle Bin / My Documents / Internet Connection migration: MainActivity guarantees the
-  Recycle Bin and Internet Connection exist. If the Bin is missing it is inserted at slot 0
-  and existing slots shift; Internet Connection is appended into the first free cell on old
-  layouts. My Documents is a normal shortcut and stays removed once the owner removes it.
-  A fresh default still places all three at slots 0, 1, 2.
+- Recycle Bin / My Documents / Internet Connection migration: MainActivity guarantees only
+  the Recycle Bin. If it is missing it is inserted at slot 0 and existing slots shift.
+  My Documents and Internet Connection are normal shortcuts and stay removed once the owner
+  removes them. A fresh default still places all three at slots 0, 1, 2.
 
 ### `ui/Desktop.kt`
 - **Startup screen:** `ui/Desktop.kt` overlays the supplied XP boot/loading image until both
@@ -243,7 +242,7 @@ XP/
     pin, folder or removal change, so the grid stays gapless.
   - Default order is **Recycle Bin → folder-like items → everything else**. Folder-like
     items are `DeskFolder`s, My Documents, and the Gallery/Metrolist apps that use XP folder
-    artwork. Normal apps and Internet Connection follow.
+    artwork. Normal apps and Internet Connection follow when present.
   - The layout is **fixed-order**; icons are not draggable (see Gestures).
   - First-run layout is Recycle Bin + My Documents + Internet Connection + 12 curated apps,
     slots 0…14.
@@ -267,12 +266,12 @@ XP/
   - Remove from folder
   - App info
   - Uninstall… for non-system apps (Android confirmation)
-  - Recycle Bin and Internet Connection show just Open. My Documents adds a red
+  - Recycle Bin shows just Open. My Documents and Internet Connection add a red
     **Remove from desktop** item.
 - **Recycle Bin / My Documents / Internet Connection**: special top-left-style items with
   the user-supplied XP paperbin, documents and network icons. Bin opens Files; My Documents
-  opens Files; Internet Connection opens Wi-Fi/data settings. My Documents can be removed
-  from the desktop like a normal shortcut; the Places button still opens Files.
+  opens Files; Internet Connection opens Wi-Fi/data settings. My Documents and Internet
+  Connection can be removed from the desktop; their Places buttons still work.
 - **Folders**: XP white window with blue title bar, red close, **Add apps**, Rename,
   4-column app grid. Folder shortcuts use the supplied closed-folder icon; the folder window
   title uses the supplied open-folder icon. Long-press an app inside to remove it from the
@@ -329,8 +328,8 @@ XP/
 ### `MainActivity.kt`
 - Edge-to-edge; no action bar.
 - Loads apps + DataStore state; initializes default desktop only when DataStore has never
-  stored one. Guarantees the Recycle Bin and Internet Connection on old layouts; My Documents
-  is removable and is not re-added.
+  stored one. Guarantees only the Recycle Bin on old layouts; My Documents and Internet
+  Connection are removable and are not re-added.
 - Refreshes apps on `ON_START` and via package callbacks.
 - HOME role via `RoleManager` on Android 10+, fallback `Settings.ACTION_HOME_SETTINGS`.
 - Routes launch, app info, uninstall, calendar/files/documents/network/pictures/music/
@@ -471,10 +470,10 @@ Update" joke entry — tone/personality inspiration for Luna.
 - **Folder filing:** desktop app long-press → **Move to folder…**, or open a folder and use
   **Add apps** in its title bar. Adding an app this way removes its top-level desktop icon;
   apps already inside another folder are not touched.
-- The Recycle Bin and Internet Connection are permanent special items. My Documents is
-  removable via its context menu (owner request) and is not re-added on startup; the Places
-  button still opens Files. Bin/Documents open Files; Network opens Wi-Fi/data settings. Do
-  not claim real trash/delete behavior yet.
+- Only the Recycle Bin is a permanent special item. My Documents and Internet Connection
+  are removable via their context menus (owner request) and are not re-added on startup;
+  their Places buttons still open Files / network settings. Do not claim real trash/delete
+  behavior for the Bin yet.
 - The rebrands are **display-only**: Internet Explorer is still Brave, Windows Messenger is
   still WhatsApp, Mail is still Proton Mail. Settings is labelled Settings again (not
   Control Panel). App info, uninstall, notifications and system labels keep the real names.
