@@ -36,6 +36,11 @@ Log Off/Turn Off → persistent pins, folders, fixed compacted icon grid, custom
 Recycle Bin/Documents/Network shortcuts, Control Panel / Internet Explorer / Windows
 Messenger / Mail rebrands, and a playable Minesweeper.
 
+### Mini-projects
+
+- [`gallery/`](gallery/README.md) — a standalone XP “My Pictures” folder-browser gallery.
+  Spec only; separate OpenCode session recommended.
+
 `TODO.md` in the project root is the owner’s short list. Items 1–5 are implemented in 0.3.0;
 item 6 (Clippy quick notes) is still open.
 

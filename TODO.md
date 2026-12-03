@@ -6,6 +6,8 @@
 
 How hard is it to make a new gallery app, simulating a windows folder program? like, literally a folder in a pc ahha, every previous gallery folder rendered as open-folder.png with some previewed images inside, and when click, the images are rendered as items with their trimmed filename...
 
+> Split into a standalone mini-project: see [`gallery/README.md`](gallery/README.md).
+
 ### LOREM IPSUM
 
 ...
@@ -24,7 +26,7 @@ How hard is it to make a new gallery app, simulating a windows folder program? l
     (bundled 1080x2408 XP logon artwork; applied once via FLAG_LOCK + Display Properties button)
 [x] start menu panel buton "My Documents" should open "Documents" folder in "files" app, right now it just open "files" app at root.
     (ACTION_VIEW on primary:Documents via DocumentsContract, falling back to Files root)
-[]
+[] More minesweeper levels
 []
 
 
