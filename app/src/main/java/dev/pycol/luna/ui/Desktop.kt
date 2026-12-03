@@ -497,6 +497,9 @@ fun LauncherScreen(
 
             is MenuTarget.Documents -> listOf(
                 MenuEntry("Open") { openDocuments() },
+                MenuEntry("Remove from desktop", dividerBefore = true, danger = true) {
+                    updateDesktop(workingDesktop.filterNot { it is DeskDocuments })
+                },
             )
 
             is MenuTarget.Network -> listOf(

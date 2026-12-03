@@ -22,6 +22,8 @@
     (folders + My Documents + Gallery/Metrolist grouped before normal apps)
 [x] create folders without dragging
     (app long-press -> "New folder with this app"; Move to folder...; Add apps)
+[x] make My Documents removable from the desktop
+    (context menu -> Remove from desktop; startup no longer re-adds it)
 [x] create public repo and push
     (pushed to pycolmenero/windows-xp-android-launcher; owner will make it private later)
 [x] update new internet-explorer and camera icons, and add mail (proton mail)

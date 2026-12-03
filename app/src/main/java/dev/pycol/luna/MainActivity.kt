@@ -24,7 +24,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.pycol.luna.data.DeskDocuments
 import dev.pycol.luna.data.DeskItem
 import dev.pycol.luna.data.DeskNetwork
 import dev.pycol.luna.data.DeskTrash
@@ -121,7 +120,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Recycle Bin, My Documents and Internet Connection are always present.
+            // Recycle Bin and Internet Connection are always present. My Documents is a
+            // normal removable shortcut (owner request).
             LaunchedEffect(state?.desktopLoaded, state?.desktop) {
                 val current = state ?: return@LaunchedEffect
                 if (!current.desktopLoaded) return@LaunchedEffect
@@ -141,10 +141,6 @@ class MainActivity : ComponentActivity() {
                     return item.withSlot(next)
                 }
 
-                if (items.none { it is DeskDocuments }) {
-                    items = items + appendSpecial(DeskDocuments())
-                    changed = true
-                }
                 if (items.none { it is DeskNetwork }) {
                     items = items + appendSpecial(DeskNetwork())
                     changed = true
