@@ -49,7 +49,7 @@ class AppRepository(private val context: Context) {
                 val pkg = info.componentName.packageName
                 val rawLabel = info.label?.toString()?.trim().orEmpty().ifBlank { pkg }
                 val isSettings = pkg == "com.android.settings"
-                val isBrave = pkg == "com.brave.browser"
+                val isClaude = pkg == "com.anthropic.claude"
                 val isWhatsApp = pkg == "com.whatsapp"
                 val isMail = pkg == "ch.protonmail.android"
                 val isKeep = pkg == "com.google.android.keep"
@@ -60,7 +60,7 @@ class AppRepository(private val context: Context) {
 
                 val overrideRes = when {
                     isSettings -> R.drawable.ic_xp_settings
-                    isBrave -> R.drawable.ic_xp_ie
+                    isClaude -> R.drawable.ic_xp_ie
                     isWhatsApp -> R.drawable.ic_xp_messenger
                     isMail -> R.drawable.ic_xp_mail
                     isKeep -> R.drawable.ic_xp_notepad
@@ -80,7 +80,6 @@ class AppRepository(private val context: Context) {
                 AppEntry(
                     label = when {
                         isSettings -> "Settings"
-                        isBrave -> "Internet Explorer"
                         isWhatsApp -> "Windows Messenger"
                         isMail -> "Mail"
                         isKeep -> "Notepad"

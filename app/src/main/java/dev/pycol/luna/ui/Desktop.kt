@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pycol.luna.AppEntry
 import dev.pycol.luna.FOLDER_ICON_PACKAGES
+import dev.pycol.luna.NO_DESKTOP_PACKAGES
 import dev.pycol.luna.R
 import dev.pycol.luna.REBRANDED_PACKAGES
 import dev.pycol.luna.data.DeskApp
@@ -169,7 +170,8 @@ fun defaultDesktop(apps: List<AppEntry>): List<DeskItem> {
     for (hint in DESKTOP_HINTS) {
         if (picked.size >= 12) break
         val match = apps.firstOrNull { app ->
-            picked.none { it.key == app.key } &&
+            app.packageName !in NO_DESKTOP_PACKAGES &&
+                picked.none { it.key == app.key } &&
                 (app.label.contains(hint, ignoreCase = true) ||
                     app.packageName.contains(hint, ignoreCase = true))
         }
@@ -178,7 +180,9 @@ fun defaultDesktop(apps: List<AppEntry>): List<DeskItem> {
     if (picked.size < 8) {
         for (app in apps) {
             if (picked.size >= 8) break
-            if (picked.none { it.key == app.key }) picked += app
+            if (app.packageName !in NO_DESKTOP_PACKAGES && picked.none { it.key == app.key }) {
+                picked += app
+            }
         }
     }
     return buildList {

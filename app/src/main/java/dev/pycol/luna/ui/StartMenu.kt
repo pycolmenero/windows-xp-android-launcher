@@ -122,7 +122,7 @@ fun StartMenu(
         }
     }
     val featuredInternet = remember(apps) {
-        apps.firstOrNull { it.packageName == "com.brave.browser" }
+        apps.firstOrNull { it.packageName == "com.anthropic.claude" }
     }
     val featuredMail = remember(apps) {
         apps.firstOrNull { it.packageName == "ch.protonmail.android" }

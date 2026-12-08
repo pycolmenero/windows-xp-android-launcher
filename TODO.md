@@ -43,7 +43,9 @@ How hard is it to make a new gallery app, simulating a windows folder program? l
     (owner later asked to call it "Settings" again; the Places button remains Control Panel)
     (taskbar date restored)
 [x] re-brand brave to internet explorar
-    (shows as "Internet Explorer" with the provided XP IE icon)
+    (reverted: Brave is stock again; see Claude item below)
+[x] match the XP Internet Explorer icon with Claude
+    (Claude keeps its label but gets the IE icon; Brave removed from desktop, still in All programs)
 [x] update current icons
     (real XP assets for bin, folder, Control Panel, camera, contacts, IE and Messenger)
 [x] create My Documents (opens Files) and Internet Connection (opens Wi-Fi/data settings)

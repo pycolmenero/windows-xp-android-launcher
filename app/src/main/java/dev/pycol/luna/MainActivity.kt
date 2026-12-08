@@ -25,6 +25,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.pycol.luna.data.DeskApp
+import dev.pycol.luna.data.DeskFolder
 import dev.pycol.luna.data.DeskTrash
 import dev.pycol.luna.data.LunaSettings
 import dev.pycol.luna.data.LunaStore
@@ -153,6 +155,31 @@ class MainActivity : ComponentActivity() {
                     changed = true
                 }
                 if (changed) store.setDesktop(items)
+            }
+
+            // Brave stays installed and visible in All programs, but the owner asked for it
+            // to be taken off the desktop. Remove it once from the root and any folder.
+            LaunchedEffect(state?.desktopLoaded) {
+                val current = state ?: return@LaunchedEffect
+                if (!current.desktopLoaded) return@LaunchedEffect
+                if (setupPrefs.getBoolean("brave_removed_from_desktop", false)) {
+                    return@LaunchedEffect
+                }
+                val cleaned = current.desktop.mapNotNull { item ->
+                    when (item) {
+                        is DeskApp -> item.takeUnless { it.packageName == "com.brave.browser" }
+                        is DeskFolder -> item.copy(
+                            apps = item.apps.filterNot {
+                                it.packageName == "com.brave.browser"
+                            },
+                        )
+                        else -> item
+                    }
+                }
+                if (cleaned != current.desktop) store.setDesktop(cleaned)
+                setupPrefs.edit()
+                    .putBoolean("brave_removed_from_desktop", true)
+                    .apply()
             }
 
             LauncherScreen(

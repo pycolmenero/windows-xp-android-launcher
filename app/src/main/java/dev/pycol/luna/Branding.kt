@@ -15,10 +15,15 @@ internal val FOLDER_ICON_PACKAGES = setOf(
  */
 internal val REBRANDED_PACKAGES = setOf(
     "com.android.settings",
-    "com.brave.browser",
+    "com.anthropic.claude",
     "com.whatsapp",
     "ch.protonmail.android",
     "com.google.android.keep",
     "com.mediatek.camera",
     "org.fossify.contacts",
+)
+
+/** Apps that stay available in All programs but should not be pinned by default. */
+internal val NO_DESKTOP_PACKAGES = setOf(
+    "com.brave.browser",
 )

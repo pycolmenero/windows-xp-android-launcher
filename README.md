@@ -33,8 +33,8 @@ Current milestone (0.3.0): XP desktop + classic Bliss wallpaper → immediate de
 returns (no boot overlay) → taskbar with the supplied Start-button image and time+date tray
 → a two-column XP Start panel with user header, pinned Internet/E-mail, Places, All Programs
 and Log Off/Turn Off → persistent pins, folders, fixed compacted icon grid, custom wallpapers,
-Recycle Bin/Documents/Network shortcuts, Control Panel / Internet Explorer / Windows
-Messenger / Mail rebrands, and a playable Minesweeper.
+Recycle Bin/Documents/Network shortcuts, Claude/IE, Windows Messenger, Mail and Notepad
+rebrands, and a playable Minesweeper.
 
 ### Mini-projects
 
@@ -176,8 +176,11 @@ XP/
 - **Settings:** the Android Settings app is labelled **"Settings"** again (owner request);
   its launcher icon remains the supplied XP computer icon. The Start panel's **Control
   Panel** Places button is the only "Control Panel" entry.
-- **Brave → Internet Explorer:** every `com.brave.browser` entry is labelled
-  "Internet Explorer" and uses the user-supplied XP IE icon. Display-only rebrand.
+- **Claude → XP Internet Explorer icon:** every `com.anthropic.claude` entry keeps the
+  "Claude" label but uses the user-supplied XP IE icon. This is the icon used by the Start
+  panel's featured **Internet** row.
+- **Brave:** restored to its normal Brave label and icon. It remains in All programs but is
+  removed from the default desktop and from the current desktop once (migration).
 - **WhatsApp → Windows Messenger:** every `com.whatsapp` entry is labelled
   "Windows Messenger" and uses the `MSN Messenger.png` artwork from the high-resolution
   XP icon pack (`ic_xp_messenger`). Display-only.
@@ -255,7 +258,7 @@ XP/
     pin, folder or removal change, so the grid stays gapless.
   - Default order is **Recycle Bin → folder-like items → rebranded apps → the rest**.
     Folder-like items are `DeskFolder`s, My Documents, and the Gallery/Metrolist apps that
-    use XP folder artwork. Rebranded apps are Settings, Internet Explorer, Windows Messenger,
+    use XP folder artwork. Rebranded apps are Settings, Claude (IE icon), Windows Messenger,
     Mail, Camera, Contacts and Notepad. QKSMS and other stock apps follow.
   - The layout is **fixed-order**; icons are not draggable (see Gestures).
   - First-run layout is Recycle Bin + My Documents + Internet Connection + 12 curated apps,
@@ -300,8 +303,8 @@ XP/
 - Matches the Launcher XP reference: user picture + **acolme** header, 50/50 two-column
   body, pale-blue Places column, and blue Log Off/Turn Off footer.
 - Left pane:
-  - Featured **Internet** (Internet Explorer) and **E-mail** (Mail) rows with subtitles,
-    pinned like XP.
+  - Featured **Internet** (Claude, with the XP IE icon) and **E-mail** (Mail) rows with
+    subtitles, pinned like XP.
   - Divider, then the current desktop apps/folders (the user's favorites).
   - Fixed **Minesweeper** row with the icon-pack artwork.
   - **All Programs** switch with the green circle arrow; in All Programs it becomes
@@ -496,10 +499,10 @@ Update" joke entry — tone/personality inspiration for Luna.
   are removable via their context menus (owner request) and are not re-added on startup;
   their Places buttons still open Files / network settings. Do not claim real trash/delete
   behavior for the Bin yet.
-- The rebrands are **display-only**: Internet Explorer is still Brave, Windows Messenger is
-  still WhatsApp, Mail is still Proton Mail, Notepad is still Google Keep. Settings is
-  labelled Settings again (not Control Panel). App info, uninstall, notifications and system
-  labels keep the real names.
+- The rebrands are **display-only**: Claude is still Claude, Windows Messenger is still
+  WhatsApp, Mail is still Proton Mail, Notepad is still Google Keep. Brave is stock again.
+  Settings is labelled Settings again (not Control Panel). App info, uninstall,
+  notifications and system labels keep the real names.
 - The taskbar tray shows **time + date**; battery lives in the Android status bar. The
   Desktop task button was removed; overlays close via their own scrim/X/Back, and Start
   toggles the menu.
